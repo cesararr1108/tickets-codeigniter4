@@ -206,7 +206,7 @@ $attachmentLink = static function (array $f, string $label, string $icon = 'pape
                     <span class="avatar avatar-empty"><?= icon('user') ?></span>
                     <div><strong>Sin responsable</strong><span class="muted small">Nadie ha tomado el ticket.</span></div>
                 <?php else: ?>
-                    <span class="avatar"><?= esc(initials($ticket['AssignedName'] ?? $ticket['AssignedUserId'])) ?></span>
+                    <?= person_avatar($ticket['AssignedUserId'], $ticket['AssignedName'] ?? $ticket['AssignedUserId'], '') ?>
                     <div>
                         <strong><?= esc($ticket['AssignedName'] ?? $ticket['AssignedUserId']) ?><?= $perm['isAssignee'] ? ' (yo)' : '' ?></strong>
                         <span class="muted small">Lo ve el solicitante como quien atiende su caso.</span>

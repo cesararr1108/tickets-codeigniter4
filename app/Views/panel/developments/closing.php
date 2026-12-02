@@ -86,7 +86,7 @@ $lostDays  = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $issu
                     <?php foreach ($counted as $d): ?>
                         <tr data-href="<?= site_url('panel/desarrollos/' . $d['IdDevelopment']) ?>">
                             <td class="cell-main"><span class="mono muted small"><?= esc($d['Code']) ?> · <?= ticket_code($d['IdTicket']) ?></span><span class="cell-title"><?= esc($d['Subject']) ?></span></td>
-                            <td><?= esc($d['ProgrammerName'] ?? 'Sin asignar') ?></td>
+                            <td><?= person_cell($d['AssignedUserId'] ?? null, $d['ProgrammerName'] ?? null) ?></td>
                             <td><?= dev_goal($d) ?></td>
                             <td><?= dev_progress($d) ?></td>
                             <td class="mono"><?= Board::formatDate($d['CommittedDate']) ?></td>
@@ -112,7 +112,7 @@ $lostDays  = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $issu
                             <?php foreach ($done as $d): ?>
                                 <tr data-href="<?= site_url('panel/desarrollos/' . $d['IdDevelopment']) ?>">
                                     <td class="cell-main"><span class="mono muted small"><?= esc($d['Code']) ?> · <?= ticket_code($d['IdTicket']) ?></span><span class="cell-title"><?= esc($d['Subject']) ?></span></td>
-                                    <td><?= esc($d['ProgrammerName'] ?? 'Sin asignar') ?></td>
+                                    <td><?= person_cell($d['AssignedUserId'] ?? null, $d['ProgrammerName'] ?? null) ?></td>
                                     <td class="mono"><?= format_date($d['ApprovedAt'], 'd/m/Y') ?></td>
                                 </tr>
                             <?php endforeach ?>
@@ -145,7 +145,7 @@ $lostDays  = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $issu
                                 <tr data-href="<?= site_url('panel/desarrollos/' . $d['IdDevelopment']) ?>">
                                     <td class="cell-main"><span class="mono muted small"><?= esc($d['Code']) ?></span><span class="cell-title"><?= esc($d['Subject']) ?></span><?= ! empty($d['IsProject']) ? '<div><span class="chip chip-project">Proyecto</span></div>' : '' ?></td>
                                     <td><span class="chip"><?= esc(Board::BUCKETS[$d['Bucket']] ?? $d['Bucket']) ?></span></td>
-                                    <td><?= esc($d['ProgrammerName'] ?? 'Sin asignar') ?></td>
+                                    <td><?= person_cell($d['AssignedUserId'] ?? null, $d['ProgrammerName'] ?? null) ?></td>
                                     <td><?= dev_progress($d) ?></td>
                                     <td class="mono"><?= Board::formatDate($d['CommittedDate']) ?></td>
                                     <td class="small" style="min-width:200px"><?= $reason ? esc($reason['Description']) : '<span class="muted">Sin inconvenientes; faltan tareas</span>' ?></td>

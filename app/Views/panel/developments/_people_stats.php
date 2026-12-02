@@ -51,7 +51,7 @@ $pct = static fn (int $a, int $b): int => $b > 0 ? (int) round($a / $b * 100) : 
                 <tbody>
                     <?php foreach ($people as $p): ?>
                         <tr>
-                            <td data-v="<?= esc(mb_strtolower($p['name']), 'attr') ?>"><?= esc($p['name']) ?></td>
+                            <td data-v="<?= esc(mb_strtolower($p['name']), 'attr') ?>"><?= person_cell($p['id'], $p['name']) ?></td>
                             <td class="num" data-v="<?= $p['total'] ?>"><?= $p['total'] ?></td>
                             <td class="num" data-v="<?= $p['doneMs'] ?>"><?= $p['doneMs'] ?>/<?= $p['due'] ?></td>
                             <td class="num" data-v="<?= $p['due'] > 0 ? $p['milestonePct'] : -1 ?>"><?= $p['due'] > 0 ? $p['milestonePct'] . '%' : '—' ?></td>

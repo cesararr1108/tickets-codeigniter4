@@ -376,3 +376,46 @@ if (! function_exists('dev_health_badge')) {
         return '<span class="dev-health health-' . esc($h, 'attr') . '">' . esc(\App\Libraries\DevelopmentBoard::HEALTH[$h] ?? $h) . '</span>';
     }
 }
+
+
+if (! function_exists('person_avatar')) {
+    /**
+     * Avatar de una persona: su foto si es usuario del panel y la subió; si no,
+     * sus iniciales (también para quien solo tiene nombre escrito a mano).
+     */
+    function person_avatar(?string $userId, ?string $name, string $class = 'avatar-sm'): string
+    {
+        static $withPhoto = null;
+
+        if ($withPhoto === null) {
+            $withPhoto = [];
+
+            if (\App\Models\UserModel::photoAvailable()) {
+                foreach (db_connect()->table('Users')->select('IdUser')->where('PhotoPath IS NOT NULL', null, false)->get()->getResultArray() as $r) {
+                    $withPhoto[(string) $r['IdUser']] = true;
+                }
+            }
+        }
+
+        $label = trim((string) $name);
+        $inner = $userId !== null && $userId !== '' && isset($withPhoto[$userId])
+            ? '<img src="' . esc(site_url('panel/foto/' . rawurlencode($userId)), 'attr') . '" alt="" loading="lazy">'
+            : esc(initials($label));
+
+        return '<span class="avatar ' . esc($class, 'attr') . '" title="' . esc($label, 'attr') . '">' . $inner . '</span>';
+    }
+}
+
+if (! function_exists('person_cell')) {
+    /**
+     * Foto (o iniciales) y nombre de un responsable, para celdas de tablas.
+     */
+    function person_cell(?string $userId, ?string $name, string $empty = 'Sin asignar'): string
+    {
+        if (trim((string) $name) === '') {
+            return '<span class="muted">' . esc($empty) . '</span>';
+        }
+
+        return '<span class="agent">' . person_avatar($userId, $name) . esc($name) . '</span>';
+    }
+}

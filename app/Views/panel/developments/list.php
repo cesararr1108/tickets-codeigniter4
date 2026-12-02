@@ -106,10 +106,10 @@ sort($progs);
                             </td>
                             <td><?= esc(Board::monthName($d['PlanMonth'])) ?></td>
                             <td><?= priority_badge($d['Priority']) ?></td>
-                            <td><?= esc($d['ProgrammerName'] ?? 'Sin asignar') ?></td>
+                            <td><?= person_cell($d['AssignedUserId'] ?? null, $d['ProgrammerName'] ?? null) ?></td>
                             <?php if ($people): ?>
-                                <td><?= esc($d['ProcessLeaderName'] ?? '—') ?></td>
-                                <td><?= esc($d['ProjectLeaderName'] ?? '—') ?></td>
+                                <td><?= person_cell($d['ProcessLeaderUserId'] ?? null, $d['ProcessLeaderName'] ?? null, '—') ?></td>
+                                <td><?= person_cell($d['ProjectLeaderUserId'] ?? null, $d['ProjectLeaderName'] ?? null, '—') ?></td>
                             <?php endif ?>
                             <td><div><?= dev_state_badge($d) ?></div></td>
                             <td data-v="<?= (int) $d['Progress'] ?>"><?= dev_progress($d) ?></td>

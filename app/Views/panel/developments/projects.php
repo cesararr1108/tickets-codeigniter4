@@ -93,7 +93,7 @@ $execPct = $s['planned'] > 0 ? (int) round($s['spent'] / $s['planned'] * 100) : 
                             <td class="cell-main">
                                 <span class="mono muted small"><?= esc($d['Code']) ?> · <?= ticket_code($d['IdTicket']) ?> · Cía <?= esc($d['CodCompanies']) ?></span>
                                 <span class="cell-title"><?= esc($d['Subject']) ?></span>
-                                <span class="small muted"><?= esc($d['ProgrammerName'] ?? 'Sin responsable') ?> · <?= esc(Board::STATES[$d['State']]) ?></span>
+                                <span class="small muted"><?= person_cell($d['AssignedUserId'] ?? null, $d['ProgrammerName'] ?? null, 'Sin responsable') ?> · <?= esc(Board::STATES[$d['State']]) ?></span>
                             </td>
                             <td><div><?= dev_health_badge($d) ?></div></td>
                             <td><?= dev_progress($d) ?></td>

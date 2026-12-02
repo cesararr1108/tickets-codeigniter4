@@ -135,7 +135,7 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
                                             <?= priority_badge($d['Priority']) ?>
                                         <?php endif ?>
                                     </td>
-                                    <td><?= esc($d['ProgrammerName'] ?? 'Sin asignar') ?></td>
+                                    <td><?= person_cell($d['AssignedUserId'] ?? null, $d['ProgrammerName'] ?? null) ?></td>
                                     <td><div><?= dev_state_badge($d) ?></div></td>
                                     <td><?= dev_goal($d) ?></td>
                                     <td><?= dev_progress($d) ?></td>

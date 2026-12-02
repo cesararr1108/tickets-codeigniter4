@@ -130,7 +130,7 @@ $sortHeader = static function (string $key, string $label) use ($filters, $sortD
                             <td><?= status_badge($t['Status']) ?><?php if (! empty($t['Escalated'])): ?> <span class="badge badge-escalated" title="Escalado al administrador"><?= icon('flag') ?></span><?php endif ?></td>
                             <td>
                                 <?php if ($t['AssignedName']): ?>
-                                    <span class="agent"><span class="avatar avatar-sm"><?= esc(initials($t['AssignedName'])) ?></span><?= esc($t['AssignedName']) ?></span>
+                                    <?= person_cell($t['AssignedUserId'], $t['AssignedName']) ?>
                                 <?php else: ?>
                                     <span class="muted">Sin asignar</span>
                                 <?php endif ?>

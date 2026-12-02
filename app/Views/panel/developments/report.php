@@ -69,7 +69,7 @@ $lostDays    = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $is
                                 <span class="cell-title"><?= esc($d['Subject']) ?></span>
                                 <?php if ($kind($d)): ?><div><span class="chip chip-project">Proyecto</span></div><?php endif ?>
                             </td>
-                            <td><?= esc($d['ProgrammerName'] ?? 'Sin asignar') ?></td>
+                            <td><?= person_cell($d['AssignedUserId'] ?? null, $d['ProgrammerName'] ?? null) ?></td>
                             <td><span class="chip"><?= esc(Board::BUCKETS[$d['Bucket']] ?? $d['Bucket']) ?></span></td>
                             <td class="small">
                                 <?php if ($d['GoalPct'] === null): ?>

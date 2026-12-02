@@ -472,7 +472,7 @@ class DevelopmentBoard
         foreach ($rows as $d) {
             $name = (string) ($d['ProgrammerName'] ?? '') !== '' ? (string) $d['ProgrammerName'] : 'Sin asignar';
 
-            $people[$name] ??= ['name' => $name, 'total' => 0, 'due' => 0, 'doneMs' => 0, 'full' => 0, 'approved' => 0];
+            $people[$name] ??= ['name' => $name, 'id' => (string) ($d['AssignedUserId'] ?? ''), 'total' => 0, 'due' => 0, 'doneMs' => 0, 'full' => 0, 'approved' => 0];
 
             $people[$name]['total']++;
             $people[$name]['due']      += (int) $d['MonthDue'];

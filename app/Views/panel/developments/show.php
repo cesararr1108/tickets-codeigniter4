@@ -458,6 +458,13 @@ foreach ($answers as $a) {
     <div>
         <section class="card">
             <h2>Responsable y entrega</h2>
+            <div class="dev-people" style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px">
+                <span class="small"><span class="muted">Desarrollador</span><br><?= person_cell($dev['AssignedUserId'] ?? null, $dev['ProgrammerName'] ?? null) ?></span>
+                <?php if ($people): ?>
+                    <span class="small"><span class="muted">Líder de proceso</span><br><?= person_cell($dev['ProcessLeaderUserId'] ?? null, $dev['ProcessLeaderName'] ?? null, '—') ?></span>
+                    <span class="small"><span class="muted">Líder de proyecto</span><br><?= person_cell($dev['ProjectLeaderUserId'] ?? null, $dev['ProjectLeaderName'] ?? null, '—') ?></span>
+                <?php endif ?>
+            </div>
 
             <div class="dev-dates">
                 <div><span class="k">Entrega del <?= $word ?></span><span class="v"><?= Board::formatDate($dev['CommittedDate']) ?></span></div>
@@ -521,9 +528,9 @@ foreach ($answers as $a) {
                             </label>
                         <?php endif ?>
                     <?php else: ?>
-                        <p class="small" style="margin:0 0 12px">Programador: <strong><?= esc($dev['ProgrammerName'] ?? 'Sin asignar') ?></strong></p>
+                        <p class="small" style="margin:0 0 12px">Programador: <?= person_cell($dev['AssignedUserId'] ?? null, $dev['ProgrammerName'] ?? null) ?></p>
                         <?php if ($people): ?>
-                            <p class="small" style="margin:0 0 12px">Líder de proceso: <strong><?= esc($dev['ProcessLeaderName'] ?? '—') ?></strong><br>Líder de proyecto: <strong><?= esc($dev['ProjectLeaderName'] ?? '—') ?></strong></p>
+                            <p class="small" style="margin:0 0 12px">Líder de proceso: <?= person_cell($dev['ProcessLeaderUserId'] ?? null, $dev['ProcessLeaderName'] ?? null, '—') ?><br>Líder de proyecto: <?= person_cell($dev['ProjectLeaderUserId'] ?? null, $dev['ProjectLeaderName'] ?? null, '—') ?></p>
                         <?php endif ?>
                     <?php endif ?>
                     <label class="field">
@@ -534,9 +541,9 @@ foreach ($answers as $a) {
                     <button type="submit" class="btn btn-primary btn-block">Guardar</button>
                 </form>
             <?php else: ?>
-                <p class="small" style="margin:0">Desarrollador: <strong><?= esc($dev['ProgrammerName'] ?? 'Sin asignar') ?></strong></p>
+                <p class="small" style="margin:0">Desarrollador: <?= person_cell($dev['AssignedUserId'] ?? null, $dev['ProgrammerName'] ?? null) ?></p>
                 <?php if ($people): ?>
-                    <p class="small" style="margin:8px 0 0">Líder de proceso: <strong><?= esc($dev['ProcessLeaderName'] ?? '—') ?></strong><br>Líder de proyecto: <strong><?= esc($dev['ProjectLeaderName'] ?? '—') ?></strong></p>
+                    <p class="small" style="margin:8px 0 0">Líder de proceso: <?= person_cell($dev['ProcessLeaderUserId'] ?? null, $dev['ProcessLeaderName'] ?? null, '—') ?><br>Líder de proyecto: <?= person_cell($dev['ProjectLeaderUserId'] ?? null, $dev['ProjectLeaderName'] ?? null, '—') ?></p>
                 <?php endif ?>
             <?php endif ?>
         </section>

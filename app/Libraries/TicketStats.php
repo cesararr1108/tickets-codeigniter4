@@ -36,15 +36,37 @@ class TicketStats
      */
     public function between(?string $from, ?string $to): static
     {
-        $tz  = new DateTimeZone($this->config->displayTimezone);
-        $utc = new DateTimeZone('UTC');
-
-        $this->fromUtc = $from === null ? null
-            : (new DateTimeImmutable($from . ' 00:00:00', $tz))->setTimezone($utc)->format('Y-m-d H:i:s');
-        $this->toUtc = $to === null ? null
-            : (new DateTimeImmutable($to . ' 00:00:00', $tz))->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');
+        [$this->fromUtc, $this->toUtc] = self::utcRange($from, $to);
 
         return $this;
+    }
+
+    /**
+     * Fechas locales "AAAA-MM-DD" (inclusive) -> [desde, hasta) en UTC.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public static function utcRange(?string $from, ?string $to): array
+    {
+        $tz  = new DateTimeZone(config(Tickets::class)->displayTimezone);
+        $utc = new DateTimeZone('UTC');
+
+        return [
+            $from === null ? null : (new DateTimeImmutable($from . ' 00:00:00', $tz))->setTimezone($utc)->format('Y-m-d H:i:s'),
+            $to === null ? null : (new DateTimeImmutable($to . ' 00:00:00', $tz))->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s'),
+        ];
+    }
+
+    /**
+     * Primer y último día del mes en curso (hora local del panel).
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function currentMonthRange(): array
+    {
+        $now = new DateTimeImmutable('now', new DateTimeZone(config(Tickets::class)->displayTimezone));
+
+        return [$now->format('Y-m-01'), $now->format('Y-m-t')];
     }
 
     public function hasRange(): bool
@@ -212,11 +234,21 @@ class TicketStats
      *
      * @return list<array{label: string, created: int, closed: int}>
      */
-    public function weeklyTrend(int $weeks = 8): array
+    public function weeklyTrend(int $weeks = 8, bool $withinRange = false): array
     {
         $tz    = new DateTimeZone($this->config->displayTimezone);
         $today = new DateTimeImmutable('today', $tz);
         $start = $today->modify('monday this week')->modify('-' . ($weeks - 1) . ' weeks');
+        $range = false;
+
+        // Con el rango del dashboard (mes en curso): solo las semanas del mes y sus tickets.
+        if ($withinRange && $this->hasRange() && $this->fromUtc !== null && $this->toUtc !== null) {
+            $first = (new DateTimeImmutable($this->fromUtc, new DateTimeZone('UTC')))->setTimezone($tz);
+            $last  = (new DateTimeImmutable($this->toUtc, new DateTimeZone('UTC')))->setTimezone($tz)->modify('-1 day');
+            $start = $first->modify('monday this week')->setTime(0, 0);
+            $weeks = (int) floor($start->diff($last->setTime(0, 0))->days / 7) + 1;
+            $range = true;
+        }
 
         $series = [];
 
@@ -230,7 +262,7 @@ class TicketStats
             ];
         }
 
-        $rows = $this->scope($this->db->table('Tickets'), '', false)
+        $rows = $this->scope($this->db->table('Tickets'), '', $range)
             ->select('CreatedAt, Status')
             ->where('CreatedAt >=', $start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'))
             ->get()

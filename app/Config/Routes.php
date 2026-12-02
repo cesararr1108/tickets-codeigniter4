@@ -71,8 +71,12 @@ $routes->group('panel', ['namespace' => 'App\\Controllers\\Panel', 'filter' => [
     $routes->post('desarrollos/(:num)/inconvenientes', 'Developments::addIssue/$1');
     $routes->post('desarrollos/(:num)/inconvenientes/(:num)/resolver', 'Developments::resolveIssue/$1/$2');
     $routes->post('desarrollos/(:num)/inconvenientes/(:num)/reprogramar', 'Developments::rescheduleFromIssue/$1/$2');
+    $routes->post('desarrollos/(:num)/seguimiento', 'Developments::addFollowUp/$1');
     $routes->post('desarrollos/(:num)/evidencia', 'Developments::addEvidence/$1');
     $routes->get('desarrollos/(:num)/evidencia/(:num)', 'Developments::evidence/$1/$2');
+
+    // Foto de un usuario (la ven todos los que tienen sesión).
+    $routes->get('foto/(:segment)', 'Users::photo/$1');
 
     $routes->get('compras', 'Purchases::index');
     $routes->get('reportes', 'Reports::index');
@@ -86,6 +90,7 @@ $routes->group('panel', ['namespace' => 'App\\Controllers\\Panel', 'filter' => [
         $routes->get('usuarios', 'Users::index');
         $routes->post('usuarios', 'Users::create');
         $routes->post('usuarios/update/(:segment)', 'Users::update/$1');
+        $routes->post('usuarios/estado/(:segment)', 'Users::toggleActive/$1');
         // Enrutamiento de notificaciones (compañía -> rol).
         $routes->get('notificaciones', 'NotificationRoutes::index');
         $routes->post('notificaciones', 'NotificationRoutes::create');

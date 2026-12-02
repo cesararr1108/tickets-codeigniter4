@@ -22,6 +22,7 @@ class UserModel extends Model
         'PasswordHash',
         'IsActive',
         'RoleId',
+        'PhotoPath',
     ];
 
     // La BD asigna CreatedAt por defecto (sysutcdatetime()); no gestionamos
@@ -38,6 +39,16 @@ class UserModel extends Model
         'IsActive'     => 'permit_empty|in_list[0,1]',
         'RoleId'       => 'required|is_natural_no_zero',
     ];
+
+    /**
+     * ¿Existe la columna Users.PhotoPath? (ResponsablesSeguimientoYFotos.sql)
+     */
+    public static function photoAvailable(): bool
+    {
+        static $exists = null;
+
+        return $exists ??= db_connect()->fieldExists('PhotoPath', 'Users');
+    }
 
     /**
      * Oculta el hash de contraseña al serializar resultados hacia la API.

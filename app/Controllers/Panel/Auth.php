@@ -56,6 +56,9 @@ class Auth extends BasePanelController
             'roleId'  => (int) $user['RoleId'],
             'role'    => $role['Descripcion'] ?? '',
             'company' => $user['CodCompanies'],
+            'photo'   => UserModel::photoAvailable()
+                ? (db_connect()->table('Users')->select('PhotoPath')->where('IdUser', $user['IdUser'])->get()->getRowArray()['PhotoPath'] ?? null)
+                : null,
         ]);
 
         $target = session('redirectAfterLogin');

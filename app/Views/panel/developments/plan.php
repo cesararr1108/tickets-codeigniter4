@@ -46,6 +46,8 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
 
 <?= view('panel/developments/_kpis',['summary' => $summary, 'month' => $month, 'closed' => false]) ?>
 
+<?= view('panel/developments/_people_stats', ['rows' => $rows, 'month' => $month, 'closed' => false]) ?>
+
 <?php if ($closure !== null): ?>
     <div class="dev-note" style="margin-top:16px">
         <?= esc(Board::monthName($closure['PlanMonth'])) ?> se cerró el <?= format_date($closure['ClosedAt'], 'd/m/Y') ?>:
@@ -163,6 +165,9 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
 
     <?php if ($isAdmin): ?>
         <aside class="card">
+            <?php if (Board::peopleAvailable()): ?>
+                <datalist id="plan-people"><?php foreach ($agents as $a): ?><option value="<?= esc($a['FullName'], 'attr') ?>"></option><?php endforeach ?></datalist>
+            <?php endif ?>
             <h2>Por planear</h2>
             <p class="dev-sub">Tickets de desarrollo y de proyecto sin mes. Al agregarlo, el programador queda como responsable del ticket. La entrega puede quedar en este mes o en uno posterior: el desarrollo aparece en cada mes hasta su entrega.</p>
 
@@ -194,6 +199,12 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
                                     <input type="date" name="CommittedDate" class="input" id="due-<?= $key ?>" required aria-label="Entrega del proyecto"
                                            min="<?= $month ?>-01" value="<?= Board::lastDay($month) ?>" title="Entrega del proyecto: en este mes o en uno posterior">
                                 </div>
+                                <?php if (Board::peopleAvailable()): ?>
+                                    <div class="row2">
+                                        <input type="text" name="ProcessLeader" class="input" list="plan-people" maxlength="150" placeholder="Líder de proceso" aria-label="Líder de proceso">
+                                        <input type="text" name="ProjectLeader" class="input" list="plan-people" maxlength="150" placeholder="Líder de proyecto" aria-label="Líder de proyecto">
+                                    </div>
+                                <?php endif ?>
                                 <?php if (Board::projectsAvailable()): ?>
                                     <select name="Kind" class="select" aria-label="Tipo">
                                         <?php foreach (Board::KINDS as $k => $label): ?>

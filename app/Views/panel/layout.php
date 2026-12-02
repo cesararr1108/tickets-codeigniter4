@@ -86,7 +86,7 @@ if (panel_is_admin()) {
             <a href="<?= site_url('panel/tickets/nuevo') ?>" class="btn btn-accent hide-mobile"><?= icon('plus') ?> Nueva solicitud</a>
 
             <div class="user-menu">
-                <button type="button" class="avatar" data-toggle-menu aria-label="Cuenta"><?= esc(initials($user['name'] ?? '')) ?></button>
+                <button type="button" class="avatar" data-toggle-menu aria-label="Cuenta"><?php if (! empty($user['photo'])): ?><img src="<?= site_url('panel/foto/' . rawurlencode((string) ($user['id'] ?? ''))) ?>" alt="<?= esc(initials($user['name'] ?? ''), 'attr') ?>"><?php else: ?><?= esc(initials($user['name'] ?? '')) ?><?php endif ?></button>
                 <div class="menu" hidden>
                     <div class="menu-head">
                         <strong><?= esc($user['name'] ?? '') ?></strong>

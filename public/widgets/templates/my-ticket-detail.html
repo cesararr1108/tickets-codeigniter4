@@ -4,6 +4,7 @@
              company, branch, category, subcategory, date, assigned
   HTML (ya escapado en app.js): answersHtml, followUpHtml, messagesHtml, filesHtml
   escalationHtml: aviso si el ticket fue escalado al administrador
+  developmentHtml: avance del desarrollo/proyecto que nació del ticket (vacío si no hay)
   replyHidden / closedHidden: "hidden" o "" (según si el ticket está resuelto)
 -->
 <article class="tw-detail">
@@ -19,6 +20,8 @@
     </header>
 
     {{{escalationHtml}}}
+
+    {{{developmentHtml}}}
 
     <div class="tw-review-grid">
         <div class="tw-review-item">

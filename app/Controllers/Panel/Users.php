@@ -24,8 +24,10 @@ class Users extends BasePanelController
         $q    = trim((string) ($this->request->getGet('q') ?? ''));
         $role = trim((string) ($this->request->getGet('role') ?? ''));
 
+        $photo   = UserModel::photoAvailable();
         $builder = $db->table('Users u')
             ->select('u.IdUser, u.FullName, u.Email, u.IsActive, u.RoleId, u.CodCompanies, u.CodBranches, r.Descripcion AS RoleName, c.Companies, b.Branches')
+            ->select($photo ? 'u.PhotoPath' : "NULL AS PhotoPath", false)
             ->join('Roles r', 'r.Id = u.RoleId', 'left')
             ->join('Companies c', 'c.CodCompanies = u.CodCompanies', 'left')
             ->join('Branches b', 'b.CodBranches = u.CodBranches', 'left');
@@ -49,6 +51,7 @@ class Users extends BasePanelController
         $editId = (string) ($this->request->getGet('edit') ?? '');
         $edit   = $editId === '' ? null : $db->table('Users')
             ->select('IdUser, FullName, Email, IsActive, RoleId, CodCompanies, CodBranches')
+            ->select($photo ? 'PhotoPath' : 'NULL AS PhotoPath', false)
             ->where('IdUser', $editId)
             ->get()
             ->getRowArray();
@@ -82,6 +85,7 @@ class Users extends BasePanelController
                 ->orderBy('c.Companies')->orderBy('b.Branches')
                 ->get()->getResultArray(),
             'extrasAvailable' => UserBranches::available(),
+            'photoAvailable'  => $photo,
             'errors'    => session()->getFlashdata('errors') ?? [],
         ]);
     }
@@ -93,6 +97,10 @@ class Users extends BasePanelController
     {
         $data   = $this->payload();
         $errors = $this->validateUser($data, null);
+
+        if ($errors === [] && ($photoError = $this->checkPhoto()) !== null) {
+            $errors['Photo'] = $photoError;
+        }
 
         if ($errors !== []) {
             return redirect()->back()->withInput()->with('errors', $errors);
@@ -110,6 +118,7 @@ class Users extends BasePanelController
         ]);
 
         UserBranches::saveExtras($data['IdUser'], $data['ExtraBranches']);
+        $this->savePhoto($data['IdUser'], null);
 
         return redirect()->to(site_url('panel/admin/usuarios'))->with('success', 'Usuario ' . $data['IdUser'] . ' creado.');
     }
@@ -128,6 +137,10 @@ class Users extends BasePanelController
 
         $data   = $this->payload();
         $errors = $this->validateUser($data, $existing);
+
+        if ($errors === [] && ($photoError = $this->checkPhoto()) !== null) {
+            $errors['Photo'] = $photoError;
+        }
 
         if ($errors !== []) {
             return redirect()->to(site_url('panel/admin/usuarios?edit=' . rawurlencode($id)))->withInput()->with('errors', $errors);
@@ -149,8 +162,167 @@ class Users extends BasePanelController
         $model->skipValidation(true)->update($id, $update);
 
         UserBranches::saveExtras($id, $data['ExtraBranches']);
+        $this->savePhoto($id, $existing['PhotoPath'] ?? null);
+
+        // La propia foto se refresca en la sesión.
+        if ($id === panel_user_id()) {
+            $fresh = db_connect()->table('Users')->select(UserModel::photoAvailable() ? 'PhotoPath' : 'NULL AS PhotoPath', false)->where('IdUser', $id)->get()->getRowArray();
+            $user  = session('panelUser');
+            $user['photo'] = ! empty($fresh['PhotoPath']) ? (string) $fresh['PhotoPath'] : null;
+            session()->set('panelUser', $user);
+        }
 
         return redirect()->to(site_url('panel/admin/usuarios'))->with('success', 'Usuario ' . $id . ' actualizado.');
+    }
+
+    /** Foto: se acepta hasta este tamaño y se guarda reducida (cuadrada, JPG liviano). */
+    private const PHOTO_MAX_UPLOAD = 2 * 1024 * 1024;
+    private const PHOTO_SIZE       = 256;
+    private const PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+
+    /**
+     * POST /panel/admin/usuarios/estado/{IdUser}
+     * Inactiva o activa un usuario sin abrir el formulario.
+     */
+    public function toggleActive(string $id)
+    {
+        $model = model(UserModel::class);
+        $user  = $model->find($id);
+        $back  = redirect()->to(site_url('panel/admin/usuarios'));
+
+        if ($user === null) {
+            return $back->with('error', 'El usuario no existe.');
+        }
+
+        if ($id === panel_user_id()) {
+            return $back->with('error', 'No puedes inactivar tu propio usuario.');
+        }
+
+        $active = (int) $user['IsActive'] === 1 ? 0 : 1;
+        $model->skipValidation(true)->update($id, ['IsActive' => $active]);
+
+        return $back->with('success', 'Usuario ' . $id . ($active ? ' activado.' : ' inactivado: ya no puede iniciar sesión ni aparece para asignarle tickets.'));
+    }
+
+    /**
+     * GET /panel/foto/{IdUser}
+     */
+    public function photo(string $id)
+    {
+        $row  = UserModel::photoAvailable() ? db_connect()->table('Users')->select('PhotoPath')->where('IdUser', $id)->get()->getRowArray() : null;
+        $base = realpath(WRITEPATH . 'uploads');
+        $path = empty($row['PhotoPath']) ? false : realpath(WRITEPATH . 'uploads/' . ltrim((string) $row['PhotoPath'], '/\\'));
+
+        if ($base === false || $path === false || ! str_starts_with($path, $base . DIRECTORY_SEPARATOR) || ! is_file($path)) {
+            return $this->response->setStatusCode(404)->setBody('Sin foto.');
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'image/jpeg')
+            ->setHeader('Cache-Control', 'private, max-age=86400')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setBody((string) file_get_contents($path));
+    }
+
+    /**
+     * Valida la foto subida (si hay). Devuelve el error o null.
+     */
+    private function checkPhoto(): ?string
+    {
+        $file = $this->request->getFile('Photo');
+
+        if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        if (! UserModel::photoAvailable()) {
+            return 'Falta ejecutar app/Database/sql/ResponsablesSeguimientoYFotos.sql para guardar fotos.';
+        }
+
+        if (! $file->isValid()) {
+            return $file->getError() === UPLOAD_ERR_INI_SIZE || $file->getError() === UPLOAD_ERR_FORM_SIZE
+                ? 'La foto pesa demasiado (máximo 2 MB).'
+                : 'No se pudo recibir la foto.';
+        }
+
+        if ($file->getSize() > self::PHOTO_MAX_UPLOAD) {
+            return 'La foto pesa demasiado (máximo 2 MB). Usa una más pequeña.';
+        }
+
+        if (! in_array(strtolower($file->getClientExtension()), self::PHOTO_EXTENSIONS, true)
+            || ! in_array((string) $file->getMimeType(), ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            return 'La foto debe ser JPG, PNG o WEBP.';
+        }
+
+        $info = @getimagesize($file->getRealPath());
+
+        if ($info === false || $info[0] < 64 || $info[1] < 64 || $info[0] > 6000 || $info[1] > 6000) {
+            return 'La foto debe medir entre 64 y 6000 píxeles por lado.';
+        }
+
+        return function_exists('imagecreatefromstring') ? null : 'El servidor no puede procesar imágenes (falta la extensión GD).';
+    }
+
+    /**
+     * Guarda la foto subida: recorte cuadrado de 256 px en JPG (unos pocos KB)
+     * y quita la anterior. Con "quitar foto" la borra.
+     */
+    private function savePhoto(string $userId, ?string $previous): void
+    {
+        if (! UserModel::photoAvailable()) {
+            return;
+        }
+
+        $model = model(UserModel::class);
+        $file  = $this->request->getFile('Photo');
+        $dir   = WRITEPATH . 'uploads/avatars';
+
+        if ($file !== null && $file->isValid() && $file->getError() !== UPLOAD_ERR_NO_FILE) {
+            $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+
+            if ($source === false) {
+                return;
+            }
+
+            $w    = imagesx($source);
+            $h    = imagesy($source);
+            $side = min($w, $h);
+            $out  = imagecreatetruecolor(self::PHOTO_SIZE, self::PHOTO_SIZE);
+
+            imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
+            imagecopyresampled($out, $source, 0, 0, intdiv($w - $side, 2), intdiv($h - $side, 2), self::PHOTO_SIZE, self::PHOTO_SIZE, $side, $side);
+
+            if (! is_dir($dir)) {
+                mkdir($dir, 0775, true);
+            }
+
+            $name = bin2hex(random_bytes(8)) . '.jpg';
+            imagejpeg($out, $dir . '/' . $name, 80);
+
+            $model->skipValidation(true)->update($userId, ['PhotoPath' => 'avatars/' . $name]);
+            $this->dropPhoto($previous);
+
+            return;
+        }
+
+        if ($this->request->getPost('RemovePhoto') === '1' && $previous !== null && $previous !== '') {
+            $model->skipValidation(true)->update($userId, ['PhotoPath' => null]);
+            $this->dropPhoto($previous);
+        }
+    }
+
+    private function dropPhoto(?string $path): void
+    {
+        if ($path === null || $path === '') {
+            return;
+        }
+
+        $base = realpath(WRITEPATH . 'uploads');
+        $full = realpath(WRITEPATH . 'uploads/' . ltrim($path, '/\\'));
+
+        if ($base !== false && $full !== false && str_starts_with($full, $base . DIRECTORY_SEPARATOR) && is_file($full)) {
+            @unlink($full);
+        }
     }
 
     /**

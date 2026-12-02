@@ -66,6 +66,8 @@ $lostDays  = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $issu
 
 <?= view('panel/developments/_kpis', ['summary' => $summary, 'month' => $month, 'closed' => $closure !== null]) ?>
 
+<?= view('panel/developments/_people_stats', ['rows' => $all, 'month' => $month, 'closed' => $closure !== null]) ?>
+
 <section class="card table-card" style="margin-top:20px">
     <div class="card-head" style="padding:20px 20px 0">
         <div>
@@ -78,7 +80,7 @@ $lostDays  = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $issu
         <p class="empty" style="padding:0 20px 20px">Ningún desarrollo tiene hitos ni requerimiento con entrega en este mes.</p>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="table">
+            <table class="table" data-sortable>
                 <thead><tr><th>Desarrollo</th><th>Programador</th><th>Meta del mes</th><th>Proyecto</th><th>Entrega del proyecto</th></tr></thead>
                 <tbody>
                     <?php foreach ($counted as $d): ?>
@@ -104,7 +106,7 @@ $lostDays  = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $issu
                 <p class="empty" style="padding:0 20px 20px">Ninguno todavía.</p>
             <?php else: ?>
                 <div class="table-wrap">
-                    <table class="table">
+                    <table class="table" data-sortable>
                         <thead><tr><th>Desarrollo</th><th>Programador</th><th>Aprobado</th></tr></thead>
                         <tbody>
                             <?php foreach ($done as $d): ?>
@@ -131,7 +133,7 @@ $lostDays  = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $issu
                 <p class="empty" style="padding:0 20px 20px">Todo lo comprometido se entregó.</p>
             <?php else: ?>
                 <div class="table-wrap">
-                    <table class="table">
+                    <table class="table" data-sortable>
                         <thead><tr><th>Desarrollo</th><th>Situación</th><th>Programador</th><th>Proyecto</th><th>Entrega</th><th>Motivo</th></tr></thead>
                         <tbody>
                             <?php foreach ($pending as $d):

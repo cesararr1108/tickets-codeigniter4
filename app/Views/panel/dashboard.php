@@ -4,28 +4,21 @@
 $hour  = (int) (new DateTime('now', new DateTimeZone($config->displayTimezone)))->format('G');
 $hello = $hour < 12 ? 'Buenos días' : ($hour < 19 ? 'Buenas tardes' : 'Buenas noches');
 $first = explode(' ', trim($user['name'] ?? ''))[0] ?? '';
+$range = '&desde=' . $from . '&hasta=' . $to;
 $fmt   = new IntlDateFormatter('es', IntlDateFormatter::FULL, IntlDateFormatter::NONE, $config->displayTimezone);
 ?>
 <div class="page-head">
     <div>
         <h1><?= esc($hello) ?>, <?= esc($first) ?></h1>
         <p class="muted">Panorama de la mesa de ayuda — <?= esc($fmt->format(time())) ?>.
-            <?php if ($from !== null || $to !== null): ?>
-                Tickets creados <?= $from ? 'desde el ' . date('d/m/Y', strtotime($from)) : '' ?> <?= $to ? 'hasta el ' . date('d/m/Y', strtotime($to)) : '' ?>.
-            <?php endif ?>
+            <strong>Mes en curso:</strong> tickets creados del <?= date('d/m/Y', strtotime($from)) ?> al <?= date('d/m/Y', strtotime($to)) ?>.
             Las compras no se cuentan.
         </p>
     </div>
-    <form method="get" class="period">
-        <input type="date" name="desde" class="input" value="<?= esc((string) $from, 'attr') ?>" aria-label="Desde">
-        <input type="date" name="hasta" class="input" value="<?= esc((string) $to, 'attr') ?>" aria-label="Hasta">
-        <button class="btn btn-primary btn-sm" type="submit">Filtrar</button>
-        <?php if ($from !== null || $to !== null): ?><a class="link" href="<?= site_url('panel') ?>">Limpiar</a><?php endif ?>
-    </form>
 </div>
 
 <section class="kpis">
-    <a class="card kpi" href="<?= site_url('panel/tickets?status=pendientes') ?>">
+    <a class="card kpi" href="<?= site_url('panel/tickets?status=pendientes' . $range) ?>">
         <div class="kpi-head"><span>Tickets pendientes</span><span class="kpi-icon tone-primary"><?= icon('inbox') ?></span></div>
         <div class="kpi-value"><?= $kpis['pending'] ?></div>
         <div class="kpi-foot"><?= $kpis['open'] ?> abiertos · <?= $kpis['inProgress'] ?> en progreso</div>
@@ -39,18 +32,17 @@ $fmt   = new IntlDateFormatter('es', IntlDateFormatter::FULL, IntlDateFormatter:
         <div class="meter"><span style="width: <?= (int) ($kpis['onTarget'] ?? 0) ?>%"></span></div>
     </div>
 
-    <a class="card kpi" href="<?= site_url('panel/tickets?assigned=none&status=pendientes') ?>">
+    <a class="card kpi" href="<?= site_url('panel/tickets?assigned=none&status=pendientes' . $range) ?>">
         <div class="kpi-head"><span>Sin asignar</span><span class="kpi-icon tone-warning"><?= icon('user') ?></span></div>
         <div class="kpi-value"><?= $kpis['unassigned'] ?></div>
         <div class="kpi-foot">Esperan a un agente</div>
     </a>
 
-    <a class="card kpi" href="<?= site_url('panel/tickets?priority=alta&status=pendientes') ?>">
+    <a class="card kpi" href="<?= site_url('panel/tickets?priority=alta&status=pendientes' . $range) ?>">
         <div class="kpi-head"><span>Prioridad alta pendiente</span><span class="kpi-icon tone-critical"><?= icon('flag') ?></span></div>
         <div class="kpi-value"><?= $kpis['highPending'] ?></div>
         <div class="kpi-foot">
-            <?php $span = ($from !== null || $to !== null) ? 'en el rango' : '30 días'; ?>
-            <?= $kpis['closeRate30'] === null ? 'Sin tickets en ' . $span : $kpis['closeRate30'] . '% cerrados de ' . $kpis['created30'] . ' creados (' . $span . ')' ?>
+            <?= $kpis['closeRate30'] === null ? 'Sin tickets creados este mes' : $kpis['closeRate30'] . '% cerrados de ' . $kpis['created30'] . ' creados este mes' ?>
         </div>
     </a>
 </section>
@@ -60,11 +52,11 @@ $fmt   = new IntlDateFormatter('es', IntlDateFormatter::FULL, IntlDateFormatter:
         <div class="card-head">
             <div>
                 <h2>Pendientes por categoría</h2>
-                <p class="muted">Tickets abiertos y en progreso</p>
+                <p class="muted">Tickets abiertos y en progreso creados este mes</p>
             </div>
         </div>
         <?= view('panel/partials/bars', [
-            'rows'  => array_map(static fn ($r) => $r + ['url' => site_url('panel/tickets?status=pendientes&category=' . $r['id'])], $byCategory),
+            'rows'  => array_map(static fn ($r) => $r + ['url' => site_url('panel/tickets?status=pendientes&category=' . $r['id'] . $range)], $byCategory),
             'empty' => 'No hay tickets pendientes.',
         ]) ?>
     </div>
@@ -73,9 +65,9 @@ $fmt   = new IntlDateFormatter('es', IntlDateFormatter::FULL, IntlDateFormatter:
         <div class="card-head">
             <div>
                 <h2>Top 5 más urgentes</h2>
-                <p class="muted">Por prioridad y antigüedad</p>
+                <p class="muted">Del mes, por prioridad y antigüedad</p>
             </div>
-            <a class="link" href="<?= site_url('panel/tickets?status=pendientes&sort=prioridad') ?>">Ver todos</a>
+            <a class="link" href="<?= site_url('panel/tickets?status=pendientes&sort=prioridad' . $range) ?>">Ver todos</a>
         </div>
 
         <?php if ($topPending === []): ?>
@@ -105,7 +97,7 @@ $fmt   = new IntlDateFormatter('es', IntlDateFormatter::FULL, IntlDateFormatter:
         <div class="card-head">
             <div>
                 <h2>Tendencia semanal</h2>
-                <p class="muted">Tickets creados por semana — últimas 8 semanas</p>
+                <p class="muted">Tickets creados por semana — semanas del mes en curso</p>
             </div>
         </div>
         <?= view('panel/partials/line_chart', [

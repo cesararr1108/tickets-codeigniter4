@@ -85,6 +85,22 @@ class TicketRepository
                 ->where('ResolvedAt', null));
         }
 
+        // Creados entre dos fechas locales (AAAA-MM-DD), p. ej. el mes del dashboard.
+        $from = self::validDate($filters['desde'] ?? '');
+        $to   = self::validDate($filters['hasta'] ?? '');
+
+        if ($from !== null || $to !== null) {
+            [$fromUtc, $toUtc] = TicketStats::utcRange($from, $to);
+
+            if ($fromUtc !== null) {
+                $builder->where('t.CreatedAt >=', $fromUtc);
+            }
+
+            if ($toUtc !== null) {
+                $builder->where('t.CreatedAt <', $toUtc);
+            }
+        }
+
         $assigned = $filters['assigned'] ?? '';
 
         if ($assigned === 'none') {
@@ -112,6 +128,13 @@ class TicketRepository
         }
 
         return $builder;
+    }
+
+    private static function validDate(string $value): ?string
+    {
+        $date = \DateTime::createFromFormat('!Y-m-d', $value);
+
+        return $date !== false && $date->format('Y-m-d') === $value ? $value : null;
     }
 
     /**

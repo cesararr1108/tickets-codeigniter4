@@ -17,6 +17,9 @@
  * @var list<array> $budget Rubros del presupuesto
  * @var list<array> $reschedules Cambios de la entrega comprometida
  * @var list<array> $answers Formulario del ticket (lo que pidió el solicitante)
+ * @var bool $people ¿Existe ResponsablesSeguimientoYFotos.sql? (líderes, seguimiento)
+ * @var list<array> $followUps Seguimiento (historia)
+ * @var list<array> $messages Conversación del ticket (incluye los comentarios del solicitante)
  */
 use App\Libraries\DevelopmentBoard as Board;
 
@@ -44,7 +47,7 @@ foreach ($answers as $a) {
     }
 }
 ?>
-<?php if ($projects): ?>
+<?php if ($projects || $people): ?>
     <datalist id="dev-people">
         <?php foreach ($agents as $a): ?><option value="<?= esc($a['FullName'], 'attr') ?>"></option><?php endforeach ?>
     </datalist>
@@ -362,6 +365,68 @@ foreach ($answers as $a) {
             </section>
         <?php endif ?>
 
+        <?php if ($people): ?>
+            <section class="card" id="seguimiento">
+                <h2>Seguimiento</h2>
+                <p class="dev-sub">Historia de las revisiones del <?= $word ?>, asociadas a un hito o en general: qué se revisó, la conclusión y cómo se va a resolver.</p>
+
+                <?php if ($followUps === []): ?>
+                    <p class="empty">Aún no hay seguimientos registrados.</p>
+                <?php else: ?>
+                    <ul class="dev-resources dev-followups">
+                        <?php foreach ($followUps as $f): ?>
+                            <li style="align-items:flex-start;flex-direction:column;gap:6px">
+                                <span class="muted small">
+                                    <?= format_date($f['CreatedAt'], 'd/m/Y') ?> · <?= esc($f['CreatedByName']) ?> ·
+                                    <?= $f['IdTask'] !== null
+                                        ? 'Hito: <strong>' . esc($f['TaskDescription'] ?? 'tarea eliminada') . '</strong>'
+                                        : 'General (no asociado a un hito)' ?>
+                                </span>
+                                <dl class="details" style="margin:0;width:100%">
+                                    <div><dt>Qué se revisó</dt><dd style="white-space:pre-line"><?= esc($f['Review']) ?></dd></div>
+                                    <div><dt>Conclusión</dt><dd style="white-space:pre-line"><?= esc($f['Conclusion']) ?></dd></div>
+                                    <div><dt>Cómo se va a resolver</dt><dd style="white-space:pre-line"><?= esc($f['Resolution']) ?></dd></div>
+                                </dl>
+                            </li>
+                        <?php endforeach ?>
+                    </ul>
+                <?php endif ?>
+
+                <?php if ($canWork): ?>
+                    <form class="dev-issue-form" method="post" action="<?= $base . '/seguimiento' ?>">
+                        <?= csrf_field() ?>
+                        <select class="select" name="IdTask" aria-label="Hito asociado">
+                            <option value="">General: no va asociado a un hito</option>
+                            <?php foreach ($tasks as $t): ?>
+                                <option value="<?= (int) $t['IdTask'] ?>">Hito: <?= esc($t['Description']) ?><?= $t['DueDate'] !== null ? ' (' . Board::formatDate($t['DueDate']) . ')' : '' ?></option>
+                            <?php endforeach ?>
+                        </select>
+                        <textarea class="input" name="Review" rows="2" maxlength="2000" required placeholder="Qué se revisó"></textarea>
+                        <textarea class="input" name="Conclusion" rows="2" maxlength="2000" required placeholder="Conclusión"></textarea>
+                        <textarea class="input" name="Resolution" rows="2" maxlength="2000" required placeholder="Cómo se va a resolver"></textarea>
+                        <div class="row"><button type="submit" class="btn btn-outline" style="margin-left:auto">Registrar seguimiento</button></div>
+                    </form>
+                <?php endif ?>
+            </section>
+        <?php endif ?>
+
+        <section class="card" id="comentarios">
+            <h2>Comentarios del solicitante</h2>
+            <p class="dev-sub">Conversación del ticket <a href="<?= site_url('panel/tickets/' . $dev['IdTicket']) ?>"><?= ticket_code($dev['IdTicket']) ?></a>: lo que escribe <?= esc($dev['RequesterEmail']) ?> desde su widget aparece aquí.</p>
+            <?php if ($messages === []): ?>
+                <p class="empty">Sin mensajes todavía.</p>
+            <?php else: ?>
+                <ul class="dev-resources">
+                    <?php foreach ($messages as $m): $fromRequester = $m['SenderType'] === 'cliente'; ?>
+                        <li style="align-items:flex-start;flex-direction:column;gap:2px">
+                            <span class="muted small"><?= $fromRequester ? '<strong>Solicitante</strong>' : 'Equipo de TI' ?> · <?= esc($m['SenderName']) ?> · <?= format_date($m['CreatedAt'], 'd/m/Y H:i') ?></span>
+                            <span class="small" style="white-space:pre-line"><?= esc($m['Message']) ?></span>
+                        </li>
+                    <?php endforeach ?>
+                </ul>
+            <?php endif ?>
+        </section>
+
         <section class="card" id="evidencia">
             <h2>Evidencia de cierre</h2>
             <p class="dev-sub">Capturas del <?= $word ?> terminado. Se exige al menos una para aprobar la entrega.</p>
@@ -407,6 +472,24 @@ foreach ($answers as $a) {
                 <form method="post" action="<?= $base ?>">
                     <?= csrf_field() ?>
                     <?php if ($isAdmin): ?>
+                        <?php if ($people): ?>
+                            <label class="field">
+                                <span class="field-label">Desarrollador</span>
+                                <input type="text" name="Developer" id="dev-programmer" class="input" list="dev-people" maxlength="150"
+                                       value="<?= esc($dev['ProgrammerName'] ?? '', 'attr') ?>" placeholder="Usuario del panel o escribe un nombre">
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Líder de proceso</span>
+                                <input type="text" name="ProcessLeader" id="dev-process-leader" class="input" list="dev-people" maxlength="150"
+                                       value="<?= esc($dev['ProcessLeaderName'] ?? '', 'attr') ?>" placeholder="Usuario del panel o escribe un nombre">
+                            </label>
+                            <label class="field">
+                                <span class="field-label">Líder de proyecto</span>
+                                <input type="text" name="ProjectLeader" id="dev-project-leader" class="input" list="dev-people" maxlength="150"
+                                       value="<?= esc($dev['ProjectLeaderName'] ?? '', 'attr') ?>" placeholder="Usuario del panel o escribe un nombre">
+                                <span class="muted small">Elige un usuario de la lista o escribe a alguien que no tenga usuario.</span>
+                            </label>
+                        <?php else: ?>
                         <label class="field">
                             <span class="field-label"><?= $isProject ? 'Responsable del proyecto' : 'Programador' ?></span>
                             <select name="AssignedUserId" class="select" id="dev-programmer">
@@ -416,6 +499,7 @@ foreach ($answers as $a) {
                                 <?php endforeach ?>
                             </select>
                         </label>
+                        <?php endif ?>
                         <?php if ($projects): ?>
                             <label class="field">
                                 <span class="field-label">Tipo</span>
@@ -438,6 +522,9 @@ foreach ($answers as $a) {
                         <?php endif ?>
                     <?php else: ?>
                         <p class="small" style="margin:0 0 12px">Programador: <strong><?= esc($dev['ProgrammerName'] ?? 'Sin asignar') ?></strong></p>
+                        <?php if ($people): ?>
+                            <p class="small" style="margin:0 0 12px">Líder de proceso: <strong><?= esc($dev['ProcessLeaderName'] ?? '—') ?></strong><br>Líder de proyecto: <strong><?= esc($dev['ProjectLeaderName'] ?? '—') ?></strong></p>
+                        <?php endif ?>
                     <?php endif ?>
                     <label class="field">
                         <span class="field-label">Fecha estimada de entrega</span>
@@ -447,7 +534,10 @@ foreach ($answers as $a) {
                     <button type="submit" class="btn btn-primary btn-block">Guardar</button>
                 </form>
             <?php else: ?>
-                <p class="small" style="margin:0">Programador: <strong><?= esc($dev['ProgrammerName'] ?? 'Sin asignar') ?></strong></p>
+                <p class="small" style="margin:0">Desarrollador: <strong><?= esc($dev['ProgrammerName'] ?? 'Sin asignar') ?></strong></p>
+                <?php if ($people): ?>
+                    <p class="small" style="margin:8px 0 0">Líder de proceso: <strong><?= esc($dev['ProcessLeaderName'] ?? '—') ?></strong><br>Líder de proyecto: <strong><?= esc($dev['ProjectLeaderName'] ?? '—') ?></strong></p>
+                <?php endif ?>
             <?php endif ?>
         </section>
 

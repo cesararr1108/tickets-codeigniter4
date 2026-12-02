@@ -121,6 +121,19 @@ class DevelopmentBoard
         return $exists ??= self::available() && db_connect()->fieldExists('SortOrder', 'Developments');
     }
 
+    /**
+     * ¿Se ejecutó ResponsablesSeguimientoYFotos.sql? (líderes, desarrollador
+     * por nombre y seguimiento).
+     */
+    public static function peopleAvailable(): bool
+    {
+        static $exists = null;
+
+        return $exists ??= self::available()
+            && db_connect()->fieldExists('ProjectLeaderName', 'Developments')
+            && db_connect()->tableExists('DevelopmentFollowUps');
+    }
+
     private static function requirementsAvailable(): bool
     {
         static $exists = null;
@@ -150,7 +163,8 @@ class DevelopmentBoard
         $builder = $this->db->table('Developments d')
             ->select($requirement . ' AS HasRequirement', false)
             ->select('d.*, t.Subject, t.CodCompanies, t.RequesterEmail, t.Status AS TicketStatus, t.IdCategory, t.Priority,
-                c.Companies, cat.Category, u.FullName AS ProgrammerName')
+                c.Companies, cat.Category')
+            ->select(self::peopleAvailable() ? 'COALESCE(u.FullName, d.DeveloperName) AS ProgrammerName' : 'u.FullName AS ProgrammerName', false)
             ->select($sub('SELECT COALESCE(SUM(k.Hours), 0) FROM DevelopmentTasks k WHERE k.IdDevelopment = d.IdDevelopment') . ' AS HoursTotal', false)
             ->select($sub('SELECT COALESCE(SUM(k.Hours), 0) FROM DevelopmentTasks k WHERE k.IdDevelopment = d.IdDevelopment AND k.DoneAt IS NOT NULL') . ' AS HoursDone', false)
             ->select($sub("SELECT COUNT(*) FROM DevelopmentIssues i WHERE i.IdDevelopment = d.IdDevelopment AND i.ResolvedAt IS NULL AND i.IssueType = 'bloqueante'") . ' AS OpenBlocking', false)
@@ -365,7 +379,7 @@ class DevelopmentBoard
             $c        = $counts[$d['IdDevelopment']] ?? ['Due' => 0, 'Done' => 0];
             $due      = (int) $c['Due'];
             $done     = (int) $c['Done'];
-            $assigned = (string) ($d['AssignedUserId'] ?? '') !== '';
+            $assigned = (string) ($d['AssignedUserId'] ?? '') !== '' || (string) ($d['DeveloperName'] ?? '') !== '';
             $finished = $d['State'] === 'terminado';
             $delivery = $d['CommittedDate'] !== null && $d['CommittedDate'] <= $last;
 
@@ -424,6 +438,7 @@ class DevelopmentBoard
             'notStarted'     => $count(static fn ($d) => $d['Bucket'] === 'sin_empezar'),
             'inProgress'     => $count(static fn ($d) => $d['Bucket'] === 'en_curso'),
             'open'           => $count(static fn ($d) => $d['State'] !== 'terminado'),
+            'full'           => $count(static fn ($d) => (int) $d['Progress'] >= 100),
             'blocked'        => $count(static fn ($d) => $d['State'] === 'bloqueado'),
             'late'           => $count(static fn ($d) => $d['State'] !== 'terminado'
                 && (string) ($d['EstimatedDate'] ?: $d['CommittedDate']) > $last),
@@ -435,6 +450,111 @@ class DevelopmentBoard
             'milestonesDone' => $doneMs,
             'milestonePct'   => $due > 0 ? (int) round($doneMs / $due * 100) : 0,
         ];
+    }
+
+    /**
+     * Estadística por programador de los desarrollos de un mes (filas de
+     * withMonthGoal() o de closureItems()). Tres mediciones, cada una con su
+     * porcentaje:
+     *  - Hitos: tareas con fecha de cumplimiento en el mes, cuántas se
+     *    terminaron (cumplimiento de hitos).
+     *  - Al 100 %: desarrollos con todas sus tareas terminadas (avance 100 %).
+     *  - Aprobados: desarrollos cuya entrega aprobó el administrador.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, int|string>>
+     */
+    public static function byProgrammer(array $rows): array
+    {
+        $people = [];
+
+        foreach ($rows as $d) {
+            $name = (string) ($d['ProgrammerName'] ?? '') !== '' ? (string) $d['ProgrammerName'] : 'Sin asignar';
+
+            $people[$name] ??= ['name' => $name, 'total' => 0, 'due' => 0, 'doneMs' => 0, 'full' => 0, 'approved' => 0];
+
+            $people[$name]['total']++;
+            $people[$name]['due']      += (int) $d['MonthDue'];
+            $people[$name]['doneMs']   += (int) $d['MonthDone'];
+            $people[$name]['full']     += (int) $d['Progress'] >= 100 ? 1 : 0;
+            $people[$name]['approved'] += $d['State'] === 'terminado' ? 1 : 0;
+        }
+
+        $pct = static fn (int $part, int $whole): int => $whole > 0 ? (int) round($part / $whole * 100) : 0;
+
+        return array_values(array_map(static fn (array $p) => $p + [
+            'milestonePct' => $pct($p['doneMs'], $p['due']),
+            'fullPct'      => $pct($p['full'], $p['total']),
+            'approvedPct'  => $pct($p['approved'], $p['total']),
+        ], $people));
+    }
+
+    /**
+     * Seguimiento de un desarrollo (más reciente primero), con el hito al que
+     * va asociado, si lo hay.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function followUps(int $devId): array
+    {
+        if (! self::peopleAvailable()) {
+            return [];
+        }
+
+        return $this->db->table('DevelopmentFollowUps f')
+            ->select('f.*, k.Description AS TaskDescription')
+            ->join('DevelopmentTasks k', 'k.IdTask = f.IdTask', 'left')
+            ->where('f.IdDevelopment', $devId)
+            ->orderBy('f.CreatedAt', 'DESC')
+            ->orderBy('f.IdFollowUp', 'DESC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Persona escrita en un campo de responsable: un usuario del panel (por
+     * nombre o usuario) o un nombre libre.
+     *
+     * @return array{userId: string|null, name: string|null}
+     */
+    public function resolvePerson(mixed $text): array
+    {
+        $text = mb_substr(trim((string) $text), 0, 150);
+
+        if ($text === '') {
+            return ['userId' => null, 'name' => null];
+        }
+
+        $user = $this->db->table('Users')
+            ->select('IdUser, FullName')
+            ->where('IsActive', 1)
+            ->groupStart()->where('FullName', $text)->orWhere('IdUser', $text)->groupEnd()
+            ->get()->getRowArray();
+
+        return $user !== null
+            ? ['userId' => (string) $user['IdUser'], 'name' => (string) $user['FullName']]
+            : ['userId' => null, 'name' => $text];
+    }
+
+    /**
+     * Comentarios del solicitante (y las respuestas del equipo) en el ticket
+     * del desarrollo.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function ticketMessages(int $ticketId): array
+    {
+        if (! $this->db->tableExists('TicketMessages')) {
+            return [];
+        }
+
+        return $this->db->table('TicketMessages')
+            ->where('IdTicket', $ticketId)
+            ->orderBy('CreatedAt', 'DESC')
+            ->limit(30)
+            ->get()
+            ->getResultArray();
     }
 
     /**
@@ -458,6 +578,7 @@ class DevelopmentBoard
             'notStarted'     => (int) ($closure['NotStarted'] ?? 0),
             'inProgress'     => (int) ($closure['InProgress'] ?? 0),
             'open'           => (int) $closure['CarriedOver'],
+            'full'           => 0,
             'blocked'        => 0,
             'late'           => 0,
             'eligible'       => $eligible,

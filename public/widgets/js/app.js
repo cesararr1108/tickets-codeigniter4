@@ -1211,6 +1211,27 @@ export async function mountWidget(container, { apiUrl, version = "",perfil }) {
 
         const closed = t.Status === "cerrado";
 
+        // Avance del desarrollo o proyecto que nació de este ticket (si lo hay).
+        const dev = detail.development;
+        const developmentHtml = dev
+            ? `<section class="tw-detail-block tw-dev">
+                    <p class="tw-section-label">${dev.kind === "proyecto" ? "Avance del proyecto" : "Avance del desarrollo"} · ${escapeHtml(dev.code)}</p>
+                    <div class="tw-dev-head">
+                        <span class="tw-status tw-status-${escapeHtml(statusClass(dev.state))}">${escapeHtml(dev.stateName)}</span>
+                        <strong>${Number(dev.progress)}%</strong>
+                    </div>
+                    <div class="tw-dev-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Number(dev.progress)}"><span style="width:${Math.min(100, Number(dev.progress))}%"></span></div>
+                    <p class="tw-muted tw-dev-meta">
+                        ${dev.developer ? `Desarrolla: <strong>${escapeHtml(dev.developer)}</strong> · ` : ""}
+                        ${dev.planMonth ? `Plan de ${escapeHtml(dev.planMonth)} · ` : ""}
+                        ${dev.committed ? `Entrega comprometida: ${escapeHtml(formatDate(dev.committed))}` : "Entrega por definir"}
+                        ${dev.estimated && dev.estimated !== dev.committed ? ` · Estimada: ${escapeHtml(formatDate(dev.estimated))}` : ""}
+                    </p>
+                    ${dev.tasks?.length ? `<ul class="tw-dev-tasks">${dev.tasks.map(k => `<li class="${k.done ? "is-done" : ""}"><span aria-hidden="true">${k.done ? "✓" : "○"}</span> ${escapeHtml(k.description)}${k.dueDate ? ` <small>· ${escapeHtml(formatDate(k.dueDate))}</small>` : ""}</li>`).join("")}</ul>` : ""}
+                    ${closed ? "" : '<p class="tw-muted tw-dev-meta">¿Tienes algo que aportar? Escríbelo en la conversación de abajo: el equipo lo verá en el desarrollo.</p>'}
+                </section>`
+            : "";
+
         // Con "files" (servidor nuevo) cada adjunto se puede abrir; si no, solo se listan los nombres.
         const fileItems = detail.files?.length
             ? detail.files.map(f => `<li><button type="button" class="tw-file-open" data-file="${Number(f.id)}" data-ticket="${Number(t.IdTicket)}" data-name="${escapeHtml(f.name)}">${escapeHtml(f.name)}</button></li>`)
@@ -1239,6 +1260,7 @@ export async function mountWidget(container, { apiUrl, version = "",perfil }) {
                 escalationHtml: t.Escalated
                     ? `<div class="tw-escalated-note"><strong>Tu solicitud fue escalada al administrador</strong><span>Desde ${escapeHtml(formatDate(t.EscalatedAt))}. El equipo de TI la está revisando con un nivel superior.</span></div>`
                     : "",
+                developmentHtml,
                 followUpHtml: pairs("Seguimiento de TI", detail.followUp),
                 answersHtml: pairs("Información de la solicitud", detail.answers),
                 messagesHtml: messages,

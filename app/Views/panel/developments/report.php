@@ -22,24 +22,6 @@ foreach ($rows as $d) {
     $byDev[$d['IdDevelopment']] = $d;
 }
 
-// Resumen por programador.
-$people = [];
-foreach ($rows as $d) {
-    $name = $d['ProgrammerName'] ?? 'Sin asignar';
-    $people[$name] ??= ['total' => 0, 'completo' => 0, 'en_curso' => 0, 'sin_empezar' => 0, 'sin_asignar' => 0, 'eligible' => 0, 'met' => 0, 'due' => 0, 'doneMs' => 0];
-    $p = &$people[$name];
-    $p['total']++;
-    $p[$d['Bucket']] = ($p[$d['Bucket']] ?? 0) + 1;
-    if ($d['Eligible']) {
-        $p['eligible']++;
-        $p['met']    += $d['Met'] ? 1 : 0;
-        $p['due']    += (int) $d['MonthDue'];
-        $p['doneMs'] += (int) $d['MonthDone'];
-    }
-    unset($p);
-}
-ksort($people);
-
 $projectRows = array_values(array_filter($rows, $kind));
 $lostDays    = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $issues));
 ?>
@@ -69,31 +51,7 @@ $lostDays    = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $is
 
 <?= view('panel/developments/_kpis', ['summary' => $summary, 'month' => $month, 'closed' => $closure !== null]) ?>
 
-<section class="card table-card report-block" style="margin-top:20px">
-    <div class="card-head" style="padding:20px 20px 0"><div><h2>Resumen por programador</h2><p class="muted">Clasificación del mes y cumplimiento de la meta (hitos que vencían en el mes).</p></div></div>
-    <?php if ($people === []): ?>
-        <p class="empty" style="padding:0 20px 20px">Sin desarrollos en el mes.</p>
-    <?php else: ?>
-        <div class="table-wrap">
-            <table class="table">
-                <thead><tr><th>Programador</th><th class="num">Total</th><th class="num">Completos</th><th class="num">En curso</th><th class="num">Sin empezar</th><th class="num">Hitos del mes</th><th class="num">Meta cumplida</th></tr></thead>
-                <tbody>
-                    <?php foreach ($people as $name => $p): ?>
-                        <tr>
-                            <td><?= esc($name) ?></td>
-                            <td class="num"><?= $p['total'] ?></td>
-                            <td class="num"><?= $p['completo'] ?></td>
-                            <td class="num"><?= $p['en_curso'] ?></td>
-                            <td class="num"><?= $p['sin_empezar'] ?></td>
-                            <td class="num"><?= $p['doneMs'] ?>/<?= $p['due'] ?></td>
-                            <td class="num"><?= $p['eligible'] > 0 ? $p['met'] . ' de ' . $p['eligible'] . ' (' . (int) round($p['met'] / $p['eligible'] * 100) . '%)' : '—' ?></td>
-                        </tr>
-                    <?php endforeach ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif ?>
-</section>
+<?= view('panel/developments/_people_stats', ['rows' => $rows, 'month' => $month, 'closed' => $closure !== null]) ?>
 
 <section class="card table-card report-block" style="margin-top:20px">
     <div class="card-head" style="padding:20px 20px 0"><div><h2>Detalle del mes</h2><p class="muted">Todo lo comprometido en <?= esc(Board::monthName($month)) ?> y si pasa a <?= esc(Board::monthName($next)) ?>.</p></div></div>
@@ -101,7 +59,7 @@ $lostDays    = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $is
         <p class="empty" style="padding:0 20px 20px">Sin desarrollos en el mes.</p>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="table">
+            <table class="table" data-sortable>
                 <thead><tr><th>Desarrollo</th><th>Programador</th><th>Clasificación</th><th>Meta del mes</th><th class="num">Avance</th><th>Entrega</th><th>Pasa al siguiente</th></tr></thead>
                 <tbody>
                     <?php foreach ($rows as $d): ?>
@@ -136,7 +94,7 @@ $lostDays    = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $is
     <section class="card table-card report-block" style="margin-top:20px">
         <div class="card-head" style="padding:20px 20px 0"><div><h2>Proyectos</h2><p class="muted">Presupuesto, entrega original y vigente, y estado actual de cada proyecto del mes.</p></div></div>
         <div class="table-wrap">
-            <table class="table">
+            <table class="table" data-sortable>
                 <thead><tr><th>Proyecto</th><th>Semáforo hoy</th><th class="num">Avance</th><th>Entrega original</th><th>Entrega vigente</th><th class="num">Presupuesto</th><th class="num">Ejecutado</th><th class="num">Incidentes</th></tr></thead>
                 <tbody>
                     <?php foreach ($projectRows as $d): $l = $live[$d['IdDevelopment']] ?? $d; ?>

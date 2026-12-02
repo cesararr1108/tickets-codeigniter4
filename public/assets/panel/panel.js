@@ -544,3 +544,102 @@
         zone.addEventListener('drop', e => add(e.dataTransfer.files));
     }
 })();
+
+
+/*
+ * Tablas con filtro y orden en el navegador.
+ *  - <table data-sortable>: clic en un encabezado ordena (otra vez invierte).
+ *    El valor de una celda es su atributo data-v o, si no, su texto.
+ *  - <input data-table-filter="#tabla">: filtra las filas por cualquier dato
+ *    (el texto de la fila más sus atributos data-search).
+ *  - <select data-table-filter-col="#tabla" data-key="estado">: filtra por
+ *    el atributo data-<key> de cada fila.
+ *  - <span data-table-count="#tabla">: "n de N".
+ */
+(function () {
+    const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+    const norm = text => (text || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+    $$('table[data-sortable]').forEach(table => {
+        const head = table.tHead && table.tHead.rows[0];
+        const body = table.tBodies[0];
+        if (!head || !body) return;
+
+        $$('th', head).forEach((th, col) => {
+            if (th.hasAttribute('data-nosort') || !th.textContent.trim()) return;
+            th.classList.add('is-sortable');
+            th.tabIndex = 0;
+
+            const run = () => {
+                const dir = th.dataset.dir === 'asc' ? 'desc' : 'asc';
+                $$('th', head).forEach(h => { h.removeAttribute('data-dir'); h.removeAttribute('aria-sort'); });
+                th.dataset.dir = dir;
+                th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+
+                const value = tr => {
+                    const cell = tr.cells[col];
+                    return cell ? (cell.dataset.v !== undefined ? cell.dataset.v : cell.textContent.trim()) : '';
+                };
+                const rows = Array.from(body.rows);
+                const isNum = v => v === '' || /^-?[\d.,]+\s*%?$/.test(v);
+                const numeric = rows.every(tr => isNum(value(tr)));
+
+                rows.sort((a, b) => {
+                    const x = value(a), y = value(b);
+                    const r = numeric
+                        ? (parseFloat(x.replace(',', '.')) || 0) - (parseFloat(y.replace(',', '.')) || 0)
+                        : norm(x).localeCompare(norm(y), 'es', { numeric: true });
+                    return dir === 'asc' ? r : -r;
+                });
+                rows.forEach(tr => body.appendChild(tr));
+            };
+
+            th.addEventListener('click', run);
+            th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(); } });
+        });
+    });
+
+    $$('input[data-table-filter]').forEach(input => {
+        const table = document.querySelector(input.dataset.tableFilter);
+        if (!table) return;
+        const selects = $$('select[data-table-filter-col]').filter(s => s.dataset.tableFilterCol === input.dataset.tableFilter);
+
+        const apply = () => {
+            const terms = norm(input.value).split(/\s+/).filter(Boolean);
+            let shown = 0;
+            const rows = $$('tbody tr', table);
+
+            rows.forEach(tr => {
+                const haystack = norm(tr.textContent + ' ' + (tr.dataset.search || ''));
+                let ok = terms.every(t => haystack.includes(t));
+
+                selects.forEach(sel => {
+                    if (ok && sel.value !== '') ok = (tr.dataset[sel.dataset.key] || '') === sel.value;
+                });
+
+                tr.hidden = !ok;
+                if (ok) shown++;
+            });
+
+            $$('[data-table-count]').filter(c => c.dataset.tableCount === input.dataset.tableFilter)
+                .forEach(c => { c.textContent = shown + ' de ' + rows.length; });
+        };
+
+        input.addEventListener('input', apply);
+        selects.forEach(s => s.addEventListener('change', apply));
+        apply();
+    });
+})();
+
+/* Foto de usuario: avisa en el navegador si pesa más de lo permitido. */
+(function () {
+    document.querySelectorAll('input[type="file"][data-max-bytes]').forEach(input => {
+        input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            if (file && file.size > Number(input.dataset.maxBytes)) {
+                alert('La foto pesa ' + (file.size / 1048576).toFixed(1) + ' MB. El máximo es ' + (Number(input.dataset.maxBytes) / 1048576) + ' MB.');
+                input.value = '';
+            }
+        });
+    });
+})();

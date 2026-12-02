@@ -266,6 +266,9 @@ class Developments extends BasePanelController
                 : [],
             'reschedules' => $this->board()->reschedules([$id]),
             'answers'   => $this->board()->formAnswers((int) $dev['IdTicket']),
+            'people'    => DevelopmentBoard::peopleAvailable(),
+            'followUps' => $this->board()->followUps($id),
+            'messages'  => $this->board()->ticketMessages((int) $dev['IdTicket']),
         ]);
     }
 
@@ -315,6 +318,10 @@ class Developments extends BasePanelController
             if (isset(DevelopmentBoard::KINDS[$kind])) {
                 $data['Kind'] = $kind;
             }
+        }
+
+        if (DevelopmentBoard::peopleAvailable()) {
+            $data += $this->peopleFromPost(['ProcessLeader', 'ProjectLeader']);
         }
 
         if ($devId > 0) {
@@ -420,7 +427,21 @@ class Developments extends BasePanelController
                 }
             }
 
-            $userId = $this->request->getPost('AssignedUserId');
+            if (DevelopmentBoard::peopleAvailable() && $this->request->getPost('Developer') !== null) {
+                // Desarrollador: un usuario del panel o un nombre escrito a mano.
+                $person = $this->board()->resolvePerson($this->request->getPost('Developer'));
+
+                $data['AssignedUserId'] = $person['userId'];
+                $data['DeveloperName']  = $person['userId'] === null ? $person['name'] : null;
+            }
+
+            if (DevelopmentBoard::peopleAvailable()) {
+                $data += $this->peopleFromPost(['ProcessLeader', 'ProjectLeader']);
+            }
+
+            $userId = $this->request->getPost('Developer') !== null && DevelopmentBoard::peopleAvailable()
+                ? null
+                : $this->request->getPost('AssignedUserId');
             if ($userId !== null) {
                 $userId = trim((string) $userId);
 
@@ -433,7 +454,7 @@ class Developments extends BasePanelController
         }
 
         // Sin cambios reales en lo que se envió.
-        foreach (['EstimatedDate', 'AssignedUserId'] as $k) {
+        foreach (['EstimatedDate', 'AssignedUserId', 'DeveloperName', 'ProcessLeaderUserId', 'ProcessLeaderName', 'ProjectLeaderUserId', 'ProjectLeaderName'] as $k) {
             if (array_key_exists($k, $data) && (string) $data[$k] === (string) ($dev[$k] ?? '')) {
                 unset($data[$k]);
             }
@@ -471,6 +492,80 @@ class Developments extends BasePanelController
         }
 
         return $this->back($id, 'Desarrollo actualizado.');
+    }
+
+    /**
+     * Responsables escritos en el formulario (usuario del panel o nombre libre):
+     * ['ProcessLeader' => 'Ana'] -> ProcessLeaderUserId / ProcessLeaderName.
+     *
+     * @param list<string> $fields
+     *
+     * @return array<string, string|null>
+     */
+    private function peopleFromPost(array $fields): array
+    {
+        $out = [];
+
+        foreach ($fields as $field) {
+            if ($this->request->getPost($field) === null) {
+                continue;
+            }
+
+            $person = $this->board()->resolvePerson($this->request->getPost($field));
+
+            $out[$field . 'UserId'] = $person['userId'];
+            $out[$field . 'Name']   = $person['name'];
+        }
+
+        return $out;
+    }
+
+    /**
+     * POST /panel/desarrollos/{id}/seguimiento
+     * Registra un seguimiento: qué se revisó, la conclusión y cómo se va a
+     * resolver, asociado a un hito (tarea) o al proyecto en general.
+     */
+    public function addFollowUp(int $id)
+    {
+        [, $error] = $this->workable($id);
+
+        if ($error) {
+            return $error;
+        }
+
+        if (! DevelopmentBoard::peopleAvailable()) {
+            return $this->back($id, 'Falta ejecutar app/Database/sql/ResponsablesSeguimientoYFotos.sql.', false);
+        }
+
+        $review     = trim((string) $this->request->getPost('Review'));
+        $conclusion = trim((string) $this->request->getPost('Conclusion'));
+        $resolution = trim((string) $this->request->getPost('Resolution'));
+        $taskId     = (int) $this->request->getPost('IdTask');
+
+        if ($review === '' || $conclusion === '' || $resolution === '') {
+            return $this->back($id, 'Indica qué se revisó, la conclusión y cómo se va a resolver.', false, 'seguimiento');
+        }
+
+        if (max(mb_strlen($review), mb_strlen($conclusion), mb_strlen($resolution)) > 2000) {
+            return $this->back($id, 'Cada campo admite máximo 2000 caracteres.', false, 'seguimiento');
+        }
+
+        $db = db_connect();
+
+        if ($taskId > 0 && $db->table('DevelopmentTasks')->where('IdTask', $taskId)->where('IdDevelopment', $id)->countAllResults() === 0) {
+            return $this->back($id, 'El hito elegido no pertenece a este desarrollo.', false, 'seguimiento');
+        }
+
+        $db->table('DevelopmentFollowUps')->insert([
+            'IdDevelopment' => $id,
+            'IdTask'        => $taskId > 0 ? $taskId : null,
+            'Review'        => $review,
+            'Conclusion'    => $conclusion,
+            'Resolution'    => $resolution,
+            'CreatedByName' => $this->userName(),
+        ]);
+
+        return $this->back($id, 'Seguimiento registrado.', true, 'seguimiento');
     }
 
     /**

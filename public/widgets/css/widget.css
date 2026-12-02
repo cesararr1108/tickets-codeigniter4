@@ -1689,3 +1689,12 @@ svg {
     border: 0;
     background: #fff;
 }
+
+
+/* Avance del desarrollo en el detalle del ticket */
+.tw-dev-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.tw-dev-bar { height: 8px; border-radius: 99px; background: var(--tw-border); overflow: hidden; }
+.tw-dev-bar span { display: block; height: 100%; background: var(--tw-primary, #2f6fdf); border-radius: 99px; }
+.tw-dev-meta { margin: 8px 0 0; font-size: 13px; }
+.tw-dev-tasks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.tw-dev-tasks li.is-done { color: var(--tw-muted); text-decoration: line-through; }

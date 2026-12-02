@@ -20,7 +20,7 @@ class Tickets extends BasePanelController
     /** Mensaje cuando se intenta modificar un ticket cerrado. */
     private const CLOSED_MESSAGE = 'El ticket está cerrado y no se puede modificar.';
 
-    private const FILTER_KEYS = ['q', 'status', 'priority', 'company', 'branch', 'category', 'subcategory', 'assigned', 'escalated', 'sort', 'dir'];
+    private const FILTER_KEYS = ['q', 'status', 'priority', 'company', 'branch', 'category', 'subcategory', 'assigned', 'escalated', 'desde', 'hasta', 'sort', 'dir'];
 
     /**
      * GET /panel/tickets

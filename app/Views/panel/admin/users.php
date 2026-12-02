@@ -78,6 +78,7 @@ $activeValue = old('IsActive') !== null ? (bool) old('IsActive') : ($isEdit ? (b
                             <tr class="<?= $isEdit && $edit['IdUser'] === $row['IdUser'] ? 'row-selected' : '' ?> <?= (int) $row['IsActive'] ? '' : 'user-off' ?>">
                                 <td class="mono"><?= esc($row['IdUser']) ?></td>
                                 <td class="cell-main">
+                                    <?php if (! empty($row['PhotoPath'])): ?><img class="user-photo" src="<?= site_url('panel/foto/' . rawurlencode($row['IdUser'])) ?>" alt="" loading="lazy" style="float:left;margin-right:10px"><?php endif ?>
                                     <span class="cell-title"><?= esc($row['FullName']) ?><?= $row['IdUser'] === ($user['id'] ?? null) ? ' (yo)' : '' ?></span>
                                     <span class="muted small"><?= esc($row['Email']) ?></span>
                                 </td>
@@ -92,6 +93,13 @@ $activeValue = old('IsActive') !== null ? (bool) old('IsActive') : ($isEdit ? (b
                                 <td><?= (int) $row['IsActive'] ? '<span class="badge badge-cerrado">Activo</span>' : '<span class="badge">Inactivo</span>' ?></td>
                                 <td class="actions-col">
                                     <a class="btn btn-outline btn-sm" href="<?= $baseUrl . '?' . http_build_query(array_filter(['q' => $q, 'role' => $role, 'edit' => $row['IdUser']])) ?>#formulario">Editar</a>
+                                    <?php if ($row['IdUser'] !== ($user['id'] ?? null)): ?>
+                                        <form method="post" action="<?= $baseUrl . '/estado/' . rawurlencode($row['IdUser']) ?>" style="display:inline"
+                                              data-confirm="<?= (int) $row['IsActive'] ? '¿Inactivar a ' . esc($row['FullName'], 'attr') . '? Ya no podrá iniciar sesión.' : '¿Activar a ' . esc($row['FullName'], 'attr') . '?' ?>">
+                                            <?= csrf_field() ?>
+                                            <button type="submit" class="btn btn-outline btn-sm"><?= (int) $row['IsActive'] ? 'Inactivar' : 'Activar' ?></button>
+                                        </form>
+                                    <?php endif ?>
                                 </td>
                             </tr>
                         <?php endforeach ?>
@@ -116,7 +124,7 @@ $activeValue = old('IsActive') !== null ? (bool) old('IsActive') : ($isEdit ? (b
             <div class="flash flash-error"><?= icon('alert') ?> Revisa los campos marcados.</div>
         <?php endif ?>
 
-        <form method="post" action="<?= $action ?>" autocomplete="off">
+        <form method="post" action="<?= $action ?>" autocomplete="off" enctype="multipart/form-data">
             <?= csrf_field() ?>
 
             <label class="field">
@@ -199,9 +207,27 @@ $activeValue = old('IsActive') !== null ? (bool) old('IsActive') : ($isEdit ? (b
                 <p class="muted small">Para asignar más de una sede, ejecuta <code>app/Database/sql/SedesYRecuperacion.sql</code>.</p>
             <?php endif ?>
 
+            <?php if ($photoAvailable): ?>
+                <div class="field">
+                    <span class="field-label">Foto <span class="muted">(opcional)</span></span>
+                    <div class="photo-preview">
+                        <?php if ($isEdit && ! empty($edit['PhotoPath'])): ?>
+                            <img class="user-photo" src="<?= site_url('panel/foto/' . rawurlencode($edit['IdUser'])) ?>" alt="Foto actual">
+                        <?php endif ?>
+                        <input type="file" name="Photo" id="user-photo" accept="image/jpeg,image/png,image/webp" data-max-bytes="2097152">
+                    </div>
+                    <?= $err('Photo') ?: '<span class="muted small">JPG, PNG o WEBP · máximo 2 MB · mínimo 64×64 px. Se recorta en cuadrado y se reduce a 256 px para que pese pocos KB.</span>' ?>
+                    <?php if ($isEdit && ! empty($edit['PhotoPath'])): ?>
+                        <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" name="RemovePhoto" value="1"> <span class="small">Quitar la foto actual</span></label>
+                    <?php endif ?>
+                </div>
+            <?php else: ?>
+                <p class="muted small">Para guardar fotos de usuario, ejecuta <code>app/Database/sql/ResponsablesSeguimientoYFotos.sql</code>.</p>
+            <?php endif ?>
+
             <label class="field field-check">
                 <input type="checkbox" name="IsActive" value="1" <?= $activeValue ? 'checked' : '' ?>>
-                <span>Usuario activo (puede iniciar sesión)</span>
+                <span>Usuario activo (puede iniciar sesión). Desmárcalo para inactivarlo.</span>
                 <?= $err('IsActive') ?>
             </label>
 

@@ -76,6 +76,11 @@ $sortHeader = static function (string $key, string $label) use ($filters, $sortD
     <?php if ($filters['branch'] !== ''): ?>
         <input type="hidden" name="branch" value="<?= esc($filters['branch'], 'attr') ?>">
     <?php endif ?>
+    <?php if ($filters['desde'] !== '' || $filters['hasta'] !== ''): ?>
+        <input type="hidden" name="desde" value="<?= esc($filters['desde'], 'attr') ?>">
+        <input type="hidden" name="hasta" value="<?= esc($filters['hasta'], 'attr') ?>">
+        <span class="chip" title="Rango de creación">Creados <?= $filters['desde'] !== '' ? 'desde el ' . esc(date('d/m/Y', strtotime($filters['desde']))) : '' ?> <?= $filters['hasta'] !== '' ? 'hasta el ' . esc(date('d/m/Y', strtotime($filters['hasta']))) : '' ?></span>
+    <?php endif ?>
 
     <noscript><button class="btn btn-outline" type="submit">Filtrar</button></noscript>
     <?php if (array_filter($filters)): ?>

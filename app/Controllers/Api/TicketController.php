@@ -3,6 +3,7 @@
 namespace App\Controllers\Api;
 
 use App\Libraries\CategoryCompanies;
+use App\Libraries\DevelopmentBoard;
 use App\Libraries\Purchases;
 use App\Libraries\TicketNotifier;
 use App\Models\TicketAttachmentModel;
@@ -388,7 +389,63 @@ class TicketController extends BaseApiController
             'messages'    => $messages,
             'attachments' => $attachments,
             'files'       => $files,
+            'development' => $this->developmentProgress((int) $id),
         ]);
+    }
+
+    /**
+     * Avance del desarrollo o proyecto que nació de este ticket (null si no
+     * lo tiene). Un solo ticket: el del solicitante es el del desarrollo, así
+     * que él ve el progreso en su widget y sus comentarios (el chat del
+     * ticket) llegan al equipo en la ficha del desarrollo. Solo datos
+     * pensados para el solicitante: sin presupuesto ni incidentes internos.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function developmentProgress(int $ticketId): ?array
+    {
+        try {
+            if (! DevelopmentBoard::available()) {
+                return null;
+            }
+
+            $dev = (new DevelopmentBoard())->findByTicket($ticketId);
+
+            if ($dev === null) {
+                return null;
+            }
+
+            $tasks = db_connect()->table('DevelopmentTasks')
+                ->select('Description, DueDate, DoneAt')
+                ->where('IdDevelopment', (int) $dev['IdDevelopment'])
+                ->orderBy('DueDate')
+                ->orderBy('IdTask')
+                ->get()
+                ->getResultArray();
+
+            return [
+                'code'      => $dev['Code'],
+                'kind'      => $dev['Kind'],
+                'state'     => $dev['State'],
+                'stateName' => DevelopmentBoard::STATES[$dev['State']] ?? $dev['State'],
+                'progress'  => (int) $dev['Progress'],
+                'planMonth' => $dev['PlanMonth'] !== null ? DevelopmentBoard::monthName($dev['PlanMonth']) : null,
+                'committed' => $dev['CommittedDate'],
+                'estimated' => $dev['EstimatedDate'],
+                'delayDays' => (int) $dev['DelayDays'],
+                'developer' => $dev['ProgrammerName'] ?? null,
+                'approvedAt' => $dev['ApprovedAt'],
+                'tasks'     => array_map(static fn ($t) => [
+                    'description' => $t['Description'],
+                    'dueDate'     => DevelopmentBoard::dateOnly($t['DueDate'] ?? null),
+                    'done'        => $t['DoneAt'] !== null,
+                ], $tasks),
+            ];
+        } catch (\Throwable $e) {
+            log_message('warning', '[API tickets] Avance del desarrollo: ' . $e->getMessage());
+
+            return null;
+        }
     }
 
     /**

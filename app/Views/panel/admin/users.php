@@ -78,9 +78,9 @@ $activeValue = old('IsActive') !== null ? (bool) old('IsActive') : ($isEdit ? (b
                             <tr class="<?= $isEdit && $edit['IdUser'] === $row['IdUser'] ? 'row-selected' : '' ?> <?= (int) $row['IsActive'] ? '' : 'user-off' ?>">
                                 <td class="mono"><?= esc($row['IdUser']) ?></td>
                                 <td class="cell-main">
-                                    <?php if (! empty($row['PhotoPath'])): ?><img class="user-photo" src="<?= site_url('panel/foto/' . rawurlencode($row['IdUser'])) ?>" alt="" loading="lazy" style="float:left;margin-right:10px"><?php endif ?>
-                                    <span class="cell-title"><?= esc($row['FullName']) ?><?= $row['IdUser'] === ($user['id'] ?? null) ? ' (yo)' : '' ?></span>
-                                    <span class="muted small"><?= esc($row['Email']) ?></span>
+                                    <span class="agent" style="gap:10px"><?= person_avatar((string) $row['IdUser'], $row['FullName'], '') ?>
+                                    <span><span class="cell-title"><?= esc($row['FullName']) ?><?= $row['IdUser'] === ($user['id'] ?? null) ? ' (yo)' : '' ?></span>
+                                    <span class="muted small" style="display:block"><?= esc($row['Email']) ?></span></span></span>
                                 </td>
                                 <td><span class="chip <?= $isAdminRole($row['RoleName']) ? 'role-admin' : 'role-tech' ?>"><?= esc($row['RoleName'] ?? 'Sin rol') ?></span></td>
                                 <td>
@@ -212,7 +212,7 @@ $activeValue = old('IsActive') !== null ? (bool) old('IsActive') : ($isEdit ? (b
                     <span class="field-label">Foto <span class="muted">(opcional)</span></span>
                     <div class="photo-preview">
                         <?php if ($isEdit && ! empty($edit['PhotoPath'])): ?>
-                            <img class="user-photo" src="<?= site_url('panel/foto/' . rawurlencode($edit['IdUser'])) ?>" alt="Foto actual">
+                            <img class="user-photo" src="<?= site_url('panel/foto/' . rawurlencode($edit['IdUser'])) ?>" alt="Foto actual" width="56" height="56" style="border-radius:50%;object-fit:cover">
                         <?php endif ?>
                         <input type="file" name="Photo" id="user-photo" accept="image/jpeg,image/png,image/webp" data-max-bytes="2097152">
                     </div>

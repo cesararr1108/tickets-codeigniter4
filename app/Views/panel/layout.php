@@ -63,7 +63,7 @@ if (panel_is_admin()) {
             if (theme) document.documentElement.dataset.theme = theme;
         } catch (e) {}
     </script>
-    <link rel="stylesheet" href="<?= base_url('assets/panel/panel.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/panel/panel.css') ?>?v=<?= (int) @filemtime(FCPATH . 'assets/panel/panel.css') ?>">
 </head>
 <body>
 <div class="app">
@@ -86,7 +86,7 @@ if (panel_is_admin()) {
             <a href="<?= site_url('panel/tickets/nuevo') ?>" class="btn btn-accent hide-mobile"><?= icon('plus') ?> Nueva solicitud</a>
 
             <div class="user-menu">
-                <button type="button" class="avatar" data-toggle-menu aria-label="Cuenta"><?php if (! empty($user['photo'])): ?><img src="<?= site_url('panel/foto/' . rawurlencode((string) ($user['id'] ?? ''))) ?>" alt="<?= esc(initials($user['name'] ?? ''), 'attr') ?>"><?php else: ?><?= esc(initials($user['name'] ?? '')) ?><?php endif ?></button>
+                <button type="button" class="avatar" data-toggle-menu aria-label="Cuenta"><?php if (! empty($user['photo'])): ?><img src="<?= site_url('panel/foto/' . rawurlencode((string) ($user['id'] ?? ''))) ?>" alt="<?= esc(initials($user['name'] ?? ''), 'attr') ?>" width="38" height="38"><?php else: ?><?= esc(initials($user['name'] ?? '')) ?><?php endif ?></button>
                 <div class="menu" hidden>
                     <div class="menu-head">
                         <strong><?= esc($user['name'] ?? '') ?></strong>
@@ -145,7 +145,7 @@ if (panel_is_admin()) {
     </div>
     <div class="preview-body" data-preview-body></div>
 </dialog>
-<script src="<?= base_url('assets/panel/panel.js') ?>" defer></script>
+<script src="<?= base_url('assets/panel/panel.js') ?>?v=<?= (int) @filemtime(FCPATH . 'assets/panel/panel.js') ?>" defer></script>
 <script type="module" src="<?= base_url('assets/panel/push.js') ?>"></script>
 <?= $this->renderSection('scripts') ?>
 </body>

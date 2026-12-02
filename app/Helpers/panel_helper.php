@@ -399,7 +399,7 @@ if (! function_exists('person_avatar')) {
 
         $label = trim((string) $name);
         $inner = $userId !== null && $userId !== '' && isset($withPhoto[$userId])
-            ? '<img src="' . esc(site_url('panel/foto/' . rawurlencode($userId)), 'attr') . '" alt="" loading="lazy">'
+            ? '<img src="' . esc(site_url('panel/foto/' . rawurlencode($userId)), 'attr') . '" alt="" width="28" height="28" loading="lazy">'
             : esc(initials($label));
 
         return '<span class="avatar ' . esc($class, 'attr') . '" title="' . esc($label, 'attr') . '">' . $inner . '</span>';

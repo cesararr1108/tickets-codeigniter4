@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiUpload, toList } from "./api.js";
+const { apiGet, apiPost, apiUpload, toList } = await import("./api.js" + new URL(import.meta.url).search);
 
 /*
  * POST /tickets

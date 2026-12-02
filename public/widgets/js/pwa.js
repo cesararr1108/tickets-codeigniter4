@@ -7,9 +7,10 @@
  * - Muestra los tickets del solicitante (pendientes / resueltos) y el botón
  *   "Montar ticket", que abre el widget de siempre (tickets.js) ya con sus datos.
  */
-import { obtenerMisTickets } from "./my-tickets.js";
-import { obtenerCompanias } from "./companies.js";
-import { obtenerBranches } from "./branches.js";
+const _v = new URL(import.meta.url).search;
+const { obtenerMisTickets } = await import("./my-tickets.js" + _v);
+const { obtenerCompanias } = await import("./companies.js" + _v);
+const { obtenerBranches } = await import("./branches.js" + _v);
 
 const baseUrl = new URL("../", import.meta.url);            // /widgets/
 const apiUrl = new URL("../api", baseUrl).href.replace(/\/$/, "");
@@ -65,10 +66,10 @@ let widgetPromise = null;
 function mountWidget() {
     widgetPromise ??= new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = new URL("tickets.js", baseUrl).href;
+        script.src = new URL("tickets.js", baseUrl).href + _v;
         script.dataset.container = "tickets-widget";
         script.dataset.api = apiUrl;
-        script.dataset.version = "pwa1";
+        script.dataset.version = new URL(import.meta.url).searchParams.get("v") || "pwa1";
         script.dataset.push = "true";
         script.dataset.sw = new URL("../firebase-messaging-sw.js", baseUrl).href;
         for (const [k, v] of Object.entries({ company: profile.company, branch: profile.branch, email: profile.email,

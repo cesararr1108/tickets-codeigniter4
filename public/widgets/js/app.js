@@ -5,25 +5,28 @@
  * /widgets/css/widget.css. Este archivo solo conecta datos y eventos.
  */
 
-import {
+// Los módulos internos se piden con la misma versión (?v=) con la que se
+// cargó este archivo, para que una copia vieja en caché no rompa el widget.
+const _v = new URL(import.meta.url).search;
+const {
     escapeHtml,
     loadTemplate,
     loadText,
     render,
     renderList,
     setAssetVersion
-} from "./template.js";
+} = await import("./template.js" + _v);
 
-import { colorFor, iconFor, initials } from "./icons.js";
-import { obtenerCompanias } from "./companies.js";
-import { obtenerBranches } from "./branches.js";
-import {
+const { colorFor, iconFor, initials } = await import("./icons.js" + _v);
+const { obtenerCompanias } = await import("./companies.js" + _v);
+const { obtenerBranches } = await import("./branches.js" + _v);
+const {
     obtenerCategorias,
     obtenerFormularios,
     obtenerSubcategorias,
     obtenerTodasSubcategorias
-} from "./categories.js";
-import { crearTicket } from "./tickets.js";
+} = await import("./categories.js" + _v);
+const { crearTicket } = await import("./tickets.js" + _v);
 
 /*
  * "Mis tickets" se carga con import() dinámico y se valida (ver cargarMisTickets):
@@ -60,10 +63,10 @@ async function cargarMisTickets(version) {
 
     ({ obtenerAdjuntoTicket, obtenerDetalleTicket, obtenerMisTickets, responderTicket } = module);
 }
-import { ProjectForm } from "./forms/project-form.js";
-import { RequirementForm } from "./forms/requirement-form.js";
-import { IncidentForm } from "./forms/incident-form.js";
-import { enableVoiceInput } from "./voice.js";
+const { ProjectForm } = await import("./forms/project-form.js" + _v);
+const { RequirementForm } = await import("./forms/requirement-form.js" + _v);
+const { IncidentForm } = await import("./forms/incident-form.js" + _v);
+const { enableVoiceInput } = await import("./voice.js" + _v);
 
 /*
  * Formularios adicionales del paso Detalle. Se elige el primero cuyas

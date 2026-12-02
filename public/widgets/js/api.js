@@ -6,10 +6,14 @@
 // HEADERS GENERALES
 // ==========================================
 function getHeaders() {
+    // Las credenciales las inyecta el anfitrión en los data-* del <script>
+    // tickets.js (data-api-token / data-api-key): este archivo es público,
+    // cualquiera puede descargarlo — no debe contener secretos.
+    const s = document.querySelector('script[src*="widgets/tickets.js"]');
     return {
         "Accept": "application/json",
-        "Authorization": "Bearer C354r",
-        "X-Api-Key": "C354r*11"
+        "Authorization": "Bearer " + (s?.dataset.apiToken || ""),
+        "X-Api-Key": s?.dataset.apiKey || ""
     };
 }
 

@@ -61,6 +61,7 @@ if (panel_is_admin()) {
         try {
             const theme = localStorage.getItem('panel-theme');
             if (theme) document.documentElement.dataset.theme = theme;
+            if (localStorage.getItem('panel-sidebar') === 'hidden') document.documentElement.classList.add('sidebar-collapsed');
         } catch (e) {}
     </script>
     <link rel="stylesheet" href="<?= base_url('assets/panel/panel.css') ?>?v=<?= (int) @filemtime(FCPATH . 'assets/panel/panel.css') ?>">
@@ -69,7 +70,7 @@ if (panel_is_admin()) {
 <div class="app">
 
     <header class="topbar">
-        <button type="button" class="icon-btn only-mobile" data-toggle-sidebar aria-label="Menú"><?= icon('menu') ?></button>
+        <button type="button" class="icon-btn" data-toggle-sidebar aria-label="Mostrar u ocultar el menú" title="Mostrar u ocultar el menú"><?= icon('menu') ?></button>
 
         <a href="<?= site_url('panel') ?>" class="brand">
             <img class="brand-logo" src="<?= base_url('icons/icon-192.png') ?>" alt="" width="32" height="32">

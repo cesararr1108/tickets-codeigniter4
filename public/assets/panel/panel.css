@@ -1123,3 +1123,10 @@ tr.is-dragging { opacity: .45; }
 .table-filter .input { flex: 1 1 320px; }
 .dev-backlog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; list-style: none; padding: 0; margin: 14px 0 0; align-items: start; }
 .dev-backlog-grid > li { margin: 0; }
+
+/* Menú lateral oculto (pantallas anchas) */
+@media (min-width: 761px) {
+    .sidebar-collapsed .app { grid-template-columns: minmax(0, 1fr); background: none; }
+    .sidebar-collapsed .sidebar { display: none; }
+    .sidebar-collapsed .brand { width: auto; }
+}

@@ -38,8 +38,16 @@
     // ==========================================
     // MENÚ LATERAL (móvil) Y MENÚ DE USUARIO
     // ==========================================
+    // En pantallas anchas oculta/muestra el menú (y recuerda la elección); en móvil lo abre como cajón.
     $$('[data-toggle-sidebar]').forEach(el =>
-        el.addEventListener('click', () => document.body.classList.toggle('sidebar-open'))
+        el.addEventListener('click', () => {
+            if (window.matchMedia('(min-width: 761px)').matches) {
+                const hidden = document.documentElement.classList.toggle('sidebar-collapsed');
+                try { localStorage.setItem('panel-sidebar', hidden ? 'hidden' : 'shown'); } catch (e) {}
+            } else {
+                document.body.classList.toggle('sidebar-open');
+            }
+        })
     );
 
     const menuButton = $('[data-toggle-menu]');

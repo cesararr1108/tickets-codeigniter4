@@ -147,7 +147,7 @@ $lostDays    = array_sum(array_map(static fn ($i) => (int) $i['ImpactDays'], $is
                         <li style="align-items:flex-start;flex-direction:column;gap:2px">
                             <span class="mono small"><?= esc($d['Code'] ?? Board::code((int) $r['IdDevelopment'])) ?> · <?= Board::formatDate($r['PreviousDate']) ?> → <strong><?= Board::formatDate($r['NewDate']) ?></strong></span>
                             <span class="small"><?= esc($r['Reason']) ?></span>
-                            <span class="muted small"><?= esc($r['ChangedByName']) ?> · <?= format_date($r['CreatedAt'], 'd/m/Y') ?></span>
+                            <span class="muted small"><?= person_cell(null, $r['ChangedByName']) ?> · <?= format_date($r['CreatedAt'], 'd/m/Y') ?></span>
                         </li>
                     <?php endforeach ?>
                 </ul>

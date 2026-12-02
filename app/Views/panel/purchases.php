@@ -72,7 +72,7 @@ $statusOptions = ['' => 'Todos los estados', 'pendientes' => 'Pendientes'] + $co
                                 <span class="muted small"><?= esc($t['Branches'] ?? $t['CodBranches']) ?></span>
                             </td>
                             <td><?= status_badge($t['Status']) ?></td>
-                            <td><?= $t['AssignedName'] ? esc($t['AssignedName']) : '<span class="muted">Sin asignar</span>' ?></td>
+                            <td><?= person_cell($t['AssignedUserId'] ?? null, $t['AssignedName'] ?? null) ?></td>
                             <td><span title="<?= format_date($t['CreatedAt']) ?>"><?= format_age($t['CreatedAt']) ?></span></td>
                         </tr>
                     <?php endforeach ?>

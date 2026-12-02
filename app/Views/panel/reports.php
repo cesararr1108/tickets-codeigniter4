@@ -95,7 +95,7 @@ $prioMax  = max(1, ...array_values($byPriority));
                 <tbody>
                     <?php foreach ($timeByUser as $r): ?>
                         <tr>
-                            <td><a href="<?= site_url('panel/tickets?' . http_build_query(['assigned' => $r['id']])) ?>"><?= esc($r['name']) ?></a></td>
+                            <td><span class="agent"><?= person_avatar((string) $r['id'], (string) $r['name']) ?><a href="<?= site_url('panel/tickets?' . http_build_query(['assigned' => $r['id']])) ?>"><?= esc($r['name']) ?></a></span></td>
                             <td class="num"><?= $r['tickets'] ?></td>
                             <td class="num"><?= $r['closed'] ?></td>
                             <td class="num"><?= $r['sessions'] ?></td>

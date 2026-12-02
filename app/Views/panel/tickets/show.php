@@ -501,7 +501,7 @@ $attachmentLink = static function (array $f, string $label, string $icon = 'pape
                     <?php foreach ($escalations as $e): if ($e['ResolvedAt'] === null) continue; ?>
                         <li>
                             <div>
-                                <strong><?= esc($e['EscalatedByName']) ?></strong> <span class="muted small"><?= format_date($e['CreatedAt']) ?></span>
+                                <strong><?= person_cell(null, $e['EscalatedByName']) ?></strong> <span class="muted small"><?= format_date($e['CreatedAt']) ?></span>
                                 <p class="small"><?= esc($e['Reason']) ?></p>
                                 <p class="small muted">Atendido por <?= esc($e['ResolvedByName']) ?><?= $e['ResolutionNote'] ? ': ' . esc($e['ResolutionNote']) : '' ?></p>
                             </div>

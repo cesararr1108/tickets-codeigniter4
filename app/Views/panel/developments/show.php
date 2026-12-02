@@ -83,7 +83,7 @@ foreach ($answers as $a) {
 </div>
 
 <?php if ($approved): ?>
-    <div class="dev-note" style="margin-bottom:16px">Entrega aprobada por <?= esc($dev['ApprovedByName']) ?> el <?= format_date($dev['ApprovedAt']) ?>. El desarrollo queda en solo lectura.</div>
+    <div class="dev-note" style="margin-bottom:16px">Entrega aprobada por <?= person_cell($dev['ApprovedBy'] ?? null, $dev['ApprovedByName']) ?> el <?= format_date($dev['ApprovedAt']) ?>. El desarrollo queda en solo lectura.</div>
 <?php elseif (! $canWork): ?>
     <div class="dev-note" style="margin-bottom:16px">Solo el responsable asignado o el administrador pueden actualizar este <?= $word ?>.</div>
 <?php elseif ($isAdmin && $dev['State'] === 'en_pruebas' && (int) $dev['EvidenceCount'] === 0): ?>
@@ -136,7 +136,7 @@ foreach ($answers as $a) {
                                         <span class="<?= $late ? 'dev-warn' : 'muted' ?>"><?= $isProject ? 'Entrega' : 'Cumple' ?> <?= Board::formatDate($t['DueDate']) ?><?= $late ? ' · vencida' : '' ?></span>
                                     <?php endif ?>
                                     <?php if ($projects && ($isProject || ! empty($t['ResponsibleName']))): ?>
-                                        <span class="muted"><?= icon('user') ?> <?= esc($t['ResponsibleName'] ?: 'Sin responsable') ?></span>
+                                        <span class="muted"><?= person_cell(null, $t['ResponsibleName'] ?? null, 'Sin responsable') ?></span>
                                         <?php if ($canWork && ! $done): ?>
                                             <details class="task-date-edit">
                                                 <summary class="link-btn small">Cambiar responsable</summary>
@@ -302,7 +302,7 @@ foreach ($answers as $a) {
                         <div class="dev-issue-head">
                             <span><?= format_date($i['CreatedAt'], 'd/m/Y') ?> · <?= $i['IssueType'] === 'bloqueante' ? 'Bloqueante' : 'Riesgo' ?> · impacto <?= (int) $i['ImpactDays'] ?> día<?= (int) $i['ImpactDays'] === 1 ? '' : 's' ?> · <?= esc($i['ReportedByName']) ?></span>
                             <?php if (! $open): ?>
-                                <span>Resuelto por <?= esc($i['ResolvedByName']) ?></span>
+                                <span>Resuelto por <?= person_cell(null, $i['ResolvedByName']) ?></span>
                             <?php elseif ($isAdmin && ! $approved): ?>
                                 <form method="post" action="<?= $base . '/inconvenientes/' . $i['IdIssue'] . '/resolver' ?>">
                                     <?= csrf_field() ?>
@@ -358,7 +358,7 @@ foreach ($answers as $a) {
                                 <?php endif ?>
                             </span>
                             <span class="small"><?= esc($r['Reason']) ?></span>
-                            <span class="muted small"><?= esc($r['ChangedByName']) ?> · <?= format_date($r['CreatedAt'], 'd/m/Y') ?></span>
+                            <span class="muted small"><?= person_cell(null, $r['ChangedByName']) ?> · <?= format_date($r['CreatedAt'], 'd/m/Y') ?></span>
                         </li>
                     <?php endforeach ?>
                 </ul>
@@ -377,7 +377,7 @@ foreach ($answers as $a) {
                         <?php foreach ($followUps as $f): ?>
                             <li style="align-items:flex-start;flex-direction:column;gap:6px">
                                 <span class="muted small">
-                                    <?= format_date($f['CreatedAt'], 'd/m/Y') ?> · <?= esc($f['CreatedByName']) ?> ·
+                                    <?= format_date($f['CreatedAt'], 'd/m/Y') ?> · <?= person_cell(null, $f['CreatedByName']) ?> ·
                                     <?= $f['IdTask'] !== null
                                         ? 'Hito: <strong>' . esc($f['TaskDescription'] ?? 'tarea eliminada') . '</strong>'
                                         : 'General (no asociado a un hito)' ?>
@@ -419,7 +419,7 @@ foreach ($answers as $a) {
                 <ul class="dev-resources">
                     <?php foreach ($messages as $m): $fromRequester = $m['SenderType'] === 'cliente'; ?>
                         <li style="align-items:flex-start;flex-direction:column;gap:2px">
-                            <span class="muted small"><?= $fromRequester ? '<strong>Solicitante</strong>' : 'Equipo de TI' ?> · <?= esc($m['SenderName']) ?> · <?= format_date($m['CreatedAt'], 'd/m/Y H:i') ?></span>
+                            <span class="muted small"><?= $fromRequester ? '<strong>Solicitante</strong>' : 'Equipo de TI' ?> · <?= $fromRequester ? esc($m['SenderName']) : person_cell(null, $m['SenderName']) ?> · <?= format_date($m['CreatedAt'], 'd/m/Y H:i') ?></span>
                             <span class="small" style="white-space:pre-line"><?= esc($m['Message']) ?></span>
                         </li>
                     <?php endforeach ?>

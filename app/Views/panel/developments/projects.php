@@ -106,7 +106,7 @@ $execPct = $s['planned'] > 0 ? (int) round($s['spent'] / $s['planned'] * 100) : 
                                     <span class="muted"><?= $d['TasksTotal'] === 0 ? 'Sin plan de actividades' : 'Todas terminadas' ?></span>
                                 <?php else: $late = $n['DueDate'] !== null && Board::dateOnly($n['DueDate']) < Board::today(); ?>
                                     <?= esc($n['Description']) ?>
-                                    <div class="muted"><?= esc($n['ResponsibleName'] ?: 'Sin responsable') ?> · <span class="<?= $late ? 'dev-warn' : '' ?>"><?= Board::formatDate($n['DueDate']) ?></span></div>
+                                    <div class="muted"><?= person_cell(null, $n['ResponsibleName'] ?? null, 'Sin responsable') ?> · <span class="<?= $late ? 'dev-warn' : '' ?>"><?= Board::formatDate($n['DueDate']) ?></span></div>
                                 <?php endif ?>
                             </td>
                             <td class="mono small">

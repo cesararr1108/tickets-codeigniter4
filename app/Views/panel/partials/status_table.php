@@ -27,7 +27,7 @@
                     <tr>
                         <td>
                             <?php if ($r['id'] !== null && $r['id'] !== '' && ! empty($filterKey)): ?>
-                                <a href="<?= site_url('panel/tickets?' . http_build_query([$filterKey => $r['id']])) ?>"><?= esc($r['name'] ?? $r['id']) ?></a>
+                                <span class="agent"><?php if ($filterKey === 'assigned'): ?><?= person_avatar((string) $r['id'], (string) ($r['name'] ?? $r['id'])) ?><?php endif ?><a href="<?= site_url('panel/tickets?' . http_build_query([$filterKey => $r['id']])) ?>"><?= esc($r['name'] ?? $r['id']) ?></a></span>
                             <?php elseif ($r['id'] !== null && $r['id'] !== ''): ?>
                                 <?= esc($r['name'] ?? $r['id']) ?>
                             <?php else: ?>

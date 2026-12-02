@@ -386,18 +386,26 @@ if (! function_exists('person_avatar')) {
     function person_avatar(?string $userId, ?string $name, string $class = 'avatar-sm'): string
     {
         static $withPhoto = null;
+        static $byName    = [];
 
         if ($withPhoto === null) {
             $withPhoto = [];
 
             if (\App\Models\UserModel::photoAvailable()) {
-                foreach (db_connect()->table('Users')->select('IdUser')->where('PhotoPath IS NOT NULL', null, false)->get()->getResultArray() as $r) {
+                foreach (db_connect()->table('Users')->select('IdUser, FullName')->where('PhotoPath IS NOT NULL', null, false)->get()->getResultArray() as $r) {
                     $withPhoto[(string) $r['IdUser']] = true;
+                    $byName[mb_strtolower(trim((string) $r['FullName']))] = (string) $r['IdUser'];
                 }
             }
         }
 
         $label = trim((string) $name);
+
+        // Sin id (nombre guardado como texto): se busca el usuario por su nombre.
+        if (($userId === null || $userId === '') && $label !== '') {
+            $userId = $byName[mb_strtolower($label)] ?? null;
+        }
+
         $inner = $userId !== null && $userId !== '' && isset($withPhoto[$userId])
             ? '<img src="' . esc(site_url('panel/foto/' . rawurlencode($userId)), 'attr') . '" alt="" width="28" height="28" loading="lazy">'
             : esc(initials($label));

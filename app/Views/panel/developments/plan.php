@@ -80,6 +80,36 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
                 <?php endif ?>
             </div>
 
+            <?php if ($rows !== []): ?>
+                <?php
+                $progs = array_values(array_unique(array_map(static fn ($d) => (string) ($d['ProgrammerName'] ?? 'Sin asignar'), $rows)));
+                sort($progs);
+                ?>
+                <div class="table-filter">
+                    <input type="search" class="input" data-table-filter="#plan-table" aria-label="Buscar"
+                           placeholder="Buscar en cualquier dato: código, ticket, compañía, asunto, programador, líder, estado, fecha…">
+                    <select class="select" data-table-filter-col="#plan-table" data-key="estado" aria-label="Estado">
+                        <option value="">Todos los estados</option>
+                        <?php foreach (Board::STATES as $k => $label): ?><option value="<?= $k ?>"><?= esc($label) ?></option><?php endforeach ?>
+                    </select>
+                    <select class="select" data-table-filter-col="#plan-table" data-key="prioridad" aria-label="Prioridad">
+                        <option value="">Todas las prioridades</option>
+                        <?php foreach ($config->priorities as $k => $label): ?><option value="<?= esc($k, 'attr') ?>"><?= esc($label) ?></option><?php endforeach ?>
+                    </select>
+                    <select class="select" data-table-filter-col="#plan-table" data-key="prog" aria-label="Programador">
+                        <option value="">Todos los programadores</option>
+                        <?php foreach ($progs as $n): ?><option value="<?= esc(mb_strtolower($n), 'attr') ?>"><?= esc($n) ?></option><?php endforeach ?>
+                    </select>
+                    <?php if (Board::projectsAvailable()): ?>
+                        <select class="select" data-table-filter-col="#plan-table" data-key="tipo" aria-label="Tipo">
+                            <option value="">Todos los tipos</option>
+                            <?php foreach (Board::KINDS as $k => $label): ?><option value="<?= $k ?>"><?= esc($label) ?></option><?php endforeach ?>
+                        </select>
+                    <?php endif ?>
+                    <span class="muted small" data-table-count="#plan-table"></span>
+                </div>
+            <?php endif ?>
+
             <?php if ($rows === []): ?>
                 <div class="empty-state">
                     <?= icon('code', 'icon icon-xl') ?>
@@ -88,7 +118,7 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
                 </div>
             <?php else: ?>
                 <div class="table-wrap">
-                    <table class="table">
+                    <table class="table" id="plan-table">
                         <thead>
                             <tr>
                                 <?php if ($canReorder): ?><th aria-label="Orden"></th><?php endif ?>
@@ -104,7 +134,10 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
                         </thead>
                         <tbody<?= $canReorder ? ' data-reorder data-url="' . site_url('panel/desarrollos/orden') . '" data-month="' . esc($month, 'attr') . '"' : '' ?>>
                             <?php foreach ($rows as $i => $d): ?>
-                                <tr data-href="<?= site_url('panel/desarrollos/' . $d['IdDevelopment']) ?>" data-id="<?= (int) $d['IdDevelopment'] ?>">
+                                <tr data-href="<?= site_url('panel/desarrollos/' . $d['IdDevelopment']) ?>" data-id="<?= (int) $d['IdDevelopment'] ?>"
+                                    data-estado="<?= esc($d['State'], 'attr') ?>" data-prioridad="<?= esc((string) $d['Priority'], 'attr') ?>"
+                                    data-prog="<?= esc(mb_strtolower((string) ($d['ProgrammerName'] ?? 'Sin asignar')), 'attr') ?>" data-tipo="<?= esc($d['Kind'], 'attr') ?>"
+                                    data-search="<?= esc(implode(' ', [Board::STATES[$d['State']] ?? '', Board::KINDS[$d['Kind']] ?? '', $d['RequesterEmail'] ?? '', $d['Companies'] ?? '', $d['Category'] ?? '', $d['ProcessLeaderName'] ?? '', $d['ProjectLeaderName'] ?? '', Board::formatDate($d['CommittedDate']), $d['Priority']]), 'attr') ?>">
                                     <?php if ($canReorder): ?>
                                         <td class="order-cell">
                                             <span class="drag-handle" data-drag-handle title="Arrastra para reordenar" aria-hidden="true">⠿</span>

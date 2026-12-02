@@ -57,7 +57,7 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
     </div>
 <?php endif ?>
 
-<div class="<?= $isAdmin ? 'dev-layout' : '' ?>" style="margin-top:20px">
+<div style="margin-top:20px">
     <div>
         <section class="card table-card">
             <div class="card-head" style="padding:20px 20px 0">
@@ -197,7 +197,7 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
     </div>
 
     <?php if ($isAdmin): ?>
-        <aside class="card">
+        <aside class="card" style="margin-top:20px" id="por-planear">
             <?php if (Board::peopleAvailable()): ?>
                 <datalist id="plan-people"><?php foreach ($agents as $a): ?><option value="<?= esc($a['FullName'], 'attr') ?>"></option><?php endforeach ?></datalist>
             <?php endif ?>
@@ -209,7 +209,7 @@ $canPrio = static fn (array $d) => $d['TicketStatus'] !== 'cerrado' && ($isAdmin
             <?php elseif ($backlog === []): ?>
                 <p class="muted small">No hay desarrollos pendientes de planear.</p>
             <?php else: ?>
-                <ul class="dev-backlog">
+                <ul class="dev-backlog dev-backlog-grid">
                     <?php foreach ($backlog as $b): $key = $b['IdDevelopment'] ? 'd' . $b['IdDevelopment'] : 't' . $b['IdTicket']; ?>
                         <li>
                             <span class="mono muted small"><?= $b['IdDevelopment'] ? esc($b['Code']) . ' · ' : '' ?><?= ticket_code($b['IdTicket']) ?> · Cía <?= esc($b['CodCompanies']) ?></span>

@@ -16,7 +16,7 @@
  * Requisito: el anfitrión debe tener un service worker con FCM en segundo plano
  * (por defecto ../../service-worker.js, configurable con data-sw en tickets.js).
  */
-import { apiPost } from "./api.js";
+const { apiPost } = await import("./api.js" + new URL(import.meta.url).search);
 
 const FIREBASE_VERSION = "12.19.0";
 

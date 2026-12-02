@@ -23,8 +23,9 @@
  *   data-dropzone             zona de archivos (input type=file multiple)
  */
 
-import { escapeHtml, render, renderList } from "../template.js";
-import { apiGet, toList } from "../api.js";
+const _v = new URL(import.meta.url).search;
+const { escapeHtml, render, renderList } = await import("../template.js" + _v);
+const { apiGet, toList } = await import("../api.js" + _v);
 
 // Listas compartidas (ajústalas a tu empresa).
 export const AREAS = [

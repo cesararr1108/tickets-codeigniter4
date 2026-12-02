@@ -1,4 +1,4 @@
-import { apiGet, toList } from "./api.js";
+const { apiGet, toList } = await import("./api.js" + new URL(import.meta.url).search);
 
 /*
  * GET /companies

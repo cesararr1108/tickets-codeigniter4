@@ -7,7 +7,7 @@
  * en el panel.
  */
 
-import { AREAS, ExtraForm, options } from "./extra-form.js";
+const { AREAS, ExtraForm, options } = await import("./extra-form.js" + new URL(import.meta.url).search);
 
 export class IncidentForm extends ExtraForm {
 

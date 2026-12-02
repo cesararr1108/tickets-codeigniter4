@@ -11,7 +11,7 @@
  *   Otras                    -> usuario beneficiario (texto)
  */
 
-import { AREAS, ExtraForm, loadUsers, normalize, options } from "./extra-form.js";
+const { AREAS, ExtraForm, loadUsers, normalize, options } = await import("./extra-form.js" + new URL(import.meta.url).search);
 
 const IMPACTOS = [
     "Un usuario",

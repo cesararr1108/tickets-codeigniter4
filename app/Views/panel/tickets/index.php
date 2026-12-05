@@ -22,7 +22,10 @@ $sortHeader = static function (string $key, string $label) use ($filters, $sortD
         <h1><?= esc($title) ?></h1>
         <p class="muted"><?= number_format($total) ?> ticket<?= $total === 1 ? '' : 's' ?> encontrados</p>
     </div>
-    <a href="<?= site_url('panel/tickets/nuevo') ?>" class="btn btn-primary"><?= icon('plus') ?> Nueva solicitud</a>
+    <div class="actions" style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <a href="<?= site_url('panel/tickets/exportar') . (($qs = $_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . esc(preg_replace('/(^|&)page=[^&]*/', '', $qs), 'attr') : '') ?>" class="btn btn-outline" title="Descarga los tickets filtrados en un archivo para Excel">Exportar a Excel</a>
+        <a href="<?= site_url('panel/tickets/nuevo') ?>" class="btn btn-primary"><?= icon('plus') ?> Nueva solicitud</a>
+    </div>
 </div>
 
 <form class="card filters" method="get" action="<?= current_url() ?>" data-autosubmit>

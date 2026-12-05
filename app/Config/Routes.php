@@ -23,6 +23,7 @@ $routes->group('panel', ['namespace' => 'App\\Controllers\\Panel', 'filter' => [
     $routes->get('/', 'Dashboard::index');
 
     $routes->get('tickets', 'Tickets::index');
+    $routes->get('tickets/exportar', 'Tickets::export');
     $routes->get('tickets/nuevo', 'Tickets::create');
     $routes->post('tickets', 'Tickets::store');
     $routes->get('tickets/(:num)', 'Tickets::show/$1');

@@ -62,6 +62,61 @@ class Tickets extends BasePanelController
     }
 
     /**
+     * GET /panel/tickets/exportar
+     * Exporta a Excel (CSV UTF-8 con BOM, separador ;) todos los tickets que
+     * cumplen los filtros del listado, sin paginar.
+     */
+    public function export()
+    {
+        $filters = [];
+
+        foreach (self::FILTER_KEYS as $key) {
+            $filters[$key] = trim((string) ($this->request->getGet($key) ?? ''));
+        }
+
+        $repo    = new TicketRepository();
+        $builder = $repo->applyFilters($repo->builder(), $filters, $this->user['id'] ?? null);
+        $repo->applySort($builder, $filters['sort'], $filters['dir']);
+        $rows = $builder->get()->getResultArray();
+
+        $config = $this->config;
+        $out    = fopen('php://temp', 'w+b');
+        $put    = static fn (array $line) => fputcsv($out, array_map(
+            // Evita inyección de fórmulas al abrir en Excel.
+            static fn ($v) => is_string($v) && $v !== '' && str_contains("=+-@\t\r", $v[0]) ? "'" . $v : $v,
+            $line
+        ), ';', '"', '');
+
+        $put(['Ticket', 'Asunto', 'Solicitante', 'Compañía', 'Sucursal', 'Categoría', 'Subcategoría', 'Prioridad', 'Estado', 'Escalado', 'Agente', 'Creado']);
+
+        foreach ($rows as $t) {
+            $put([
+                ticket_code($t['IdTicket']),
+                $t['Subject'],
+                $t['RequesterEmail'],
+                $t['Companies'] ?? $t['CodCompanies'],
+                $t['Branches'] ?? $t['CodBranches'],
+                $t['Category'] ?? '',
+                $t['SubCategory'] ?? '',
+                $config->priorities[$t['Priority']] ?? $t['Priority'],
+                $config->statuses[$t['Status']] ?? $t['Status'],
+                ! empty($t['Escalated']) ? 'Sí' : 'No',
+                $t['AssignedName'] ?? 'Sin asignar',
+                format_date($t['CreatedAt']),
+            ]);
+        }
+
+        rewind($out);
+        $csv = "\xEF\xBB\xBF" . stream_get_contents($out);
+        fclose($out);
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="tickets-' . date('Y-m-d') . '.csv"')
+            ->setBody($csv);
+    }
+
+    /**
      * GET /panel/tickets/{id}
      */
     public function show(int $id)

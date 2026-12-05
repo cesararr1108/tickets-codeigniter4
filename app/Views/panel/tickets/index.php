@@ -110,7 +110,8 @@ $sortHeader = static function (string $key, string $label) use ($filters, $sortD
                         <?= $sortHeader('prioridad', 'Prioridad') ?>
                         <?= $sortHeader('estado', 'Estado') ?>
                         <?= $sortHeader('agente', 'Agente') ?>
-                        <?= $sortHeader('fecha', 'Antigüedad') ?>
+                        <?= $sortHeader('fecha', 'Fecha') ?>
+                        <th>Antigüedad</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -138,6 +139,7 @@ $sortHeader = static function (string $key, string $label) use ($filters, $sortD
                                     <span class="muted">Sin asignar</span>
                                 <?php endif ?>
                             </td>
+                            <td class="mono small"><?= format_date($t['CreatedAt']) ?></td>
                             <td>
                                 <span class="age age-<?= target_state($t) ?>" title="Creado el <?= format_date($t['CreatedAt']) ?>"><?= icon('clock') ?> <?= format_age($t['CreatedAt']) ?></span>
                             </td>

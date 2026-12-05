@@ -87,11 +87,13 @@ class Tickets extends BasePanelController
             $line
         ), ';', '"', '');
 
-        $put(['Ticket', 'Asunto', 'Solicitante', 'Compañía', 'Sucursal', 'Categoría', 'Subcategoría', 'Prioridad', 'Estado', 'Escalado', 'Agente', 'Creado']);
+        $put(['Ticket', 'Fecha', 'Asunto', 'Solicitante', 'Compañía', 'Sucursal', 'Categoría', 'Subcategoría', 'Prioridad', 'Estado', 'Escalado', 'Agente']);
 
         foreach ($rows as $t) {
             $put([
                 ticket_code($t['IdTicket']),
+                // AAAA-MM-DD HH:MM: Excel lo reconoce como fecha en cualquier idioma.
+                format_date($t['CreatedAt'], 'Y-m-d H:i'),
                 $t['Subject'],
                 $t['RequesterEmail'],
                 $t['Companies'] ?? $t['CodCompanies'],
@@ -102,7 +104,6 @@ class Tickets extends BasePanelController
                 $config->statuses[$t['Status']] ?? $t['Status'],
                 ! empty($t['Escalated']) ? 'Sí' : 'No',
                 $t['AssignedName'] ?? 'Sin asignar',
-                format_date($t['CreatedAt']),
             ]);
         }
 
